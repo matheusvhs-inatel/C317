@@ -17,6 +17,29 @@ seeds:
       - name: setor
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('setores')
+                field: setor
+
+  - name: indicadores
+    description: >
+      Catálogo de indicadores publicados (vira serving.indicador). Indicador novo = uma linha aqui
+      + o cálculo em pub_serie. A fonte declara "dados simulados" enquanto a série vier dos mocks
+      (issue #5); troque quando entrarem os dados reais.
+    columns:
+      - name: indicador_id
+        data_tests: [unique, not_null]
+      - name: fonte
+        data_tests: [not_null]
+      - name: periodicidade
+        data_tests:
           - accepted_values:
               arguments:
-                values: [hospedagem, alimentacao, transporte, agencias_viagem, eventos, cultura_lazer]
+                values: [mensal, anual]
+
+  - name: setores
+    description: Setores do turismo com o nome de exibição; 'total' agrega todos.
+    columns:
+      - name: setor
+        data_tests: [unique, not_null]
