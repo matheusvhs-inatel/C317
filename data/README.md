@@ -23,7 +23,8 @@ export DBT_PROFILES_DIR=.          # o profiles.yml fica no próprio projeto (se
 
 ```bash
 .venv/bin/dbt build                                         # usa data/landing/ (vazio em dev)
-.venv/bin/dbt build --vars '{landing_path: fixtures/landing}'   # com os dados de exemplo
+.venv/bin/dbt build --vars '{landing_path: fixtures/landing}'   # fixtures mínimos (testes/CI)
+.venv/bin/dbt build --vars '{landing_path: mock/landing}'       # série simulada completa (demo)
 .venv/bin/dbt docs generate && .venv/bin/dbt docs serve     # grafo de linhagem
 ```
 
@@ -39,10 +40,10 @@ landing/
   hospedagem/   emprego/   empresas/   fluxo/
 ```
 
-- Em dev, `data/landing/` fica fora do git. Coloque ali os CSVs digitalizados para testar.
+- Em dev, `data/landing/` fica fora do git. Para ter dado, use os mocks (`mock/landing`, abaixo).
 - No pipeline, é a cópia local da landing do object storage.
 - **Convenção de nome:** a API grava cada upload como `<upload_id>__<nome-original>.csv`. O
-  prefixo vira `_upload_id` no bronze; sem prefixo (dado histórico digitalizado), fica NULL.
+  prefixo vira `_upload_id` no bronze; sem prefixo (mock ou dado histórico), fica NULL.
 - **Encoding:** UTF-8 por padrão. Para testar uma exportação do Excel em latin-1:
   `--vars '{csv_encoding: latin-1}'`. Todos os arquivos de uma execução precisam ter o mesmo
   encoding — por isso o upload (M6) deve normalizar para UTF-8 antes de gravar na landing.
@@ -51,7 +52,7 @@ landing/
 
 O silver espera estas colunas (cabeçalho em minúsculas, exatamente com estes nomes). Colunas a
 mais são ignoradas; coluna faltando ou valor inválido manda a linha para a **quarentena** com o
-motivo, sem quebrar o pipeline. É o formato para a digitalização (#5) e para os modelos de
+motivo, sem quebrar o pipeline. É o formato dos dados simulados (#5) e dos modelos de
 planilha do upload (M6).
 
 | Tipo | Colunas | Chave (sem repetição) |
@@ -84,8 +85,32 @@ planilha do upload (M6).
 
 Só isso: API e front-end leem `serving.serie` genericamente e passam a mostrar o indicador.
 
+## Dados simulados (mock)
+
+**Não temos acesso aos dados reais do Observatório.** `mock/gerar_mock.py` gera uma série
+plausível no layout oficial, em `mock/landing/`, versionada no git:
+
+```bash
+python3 mock/gerar_mock.py      # regenera; determinístico (semente fixa), sempre o mesmo resultado
+```
+
+| Tipo | Conteúdo |
+|---|---|
+| hospedagem | 20 meios de hospedagem fictícios, mensal jan/2019–ago/2026, ~8% de meses sem resposta |
+| emprego / empresas | anual 2019–2025, 8 CNAE do turismo + 2 fora (supermercado, eletrônicos) |
+| fluxo | visitantes mensais jan/2019–ago/2026 |
+| inválidas | `hospedagem_invalidas_mock.csv`: 5 linhas com erro, para demonstrar a quarentena |
+
+Modelo: tendência de ~2% ao ano, sazonalidade de Santa Rita (pico em agosto com o HackTown e em
+outubro com a FETIN, vale em dezembro/janeiro), queda da pandemia em 2020 e recuperação em 2021.
+Estabelecimentos têm "(fictício)" no nome e CNPJs começando com `00`.
+
+A fonte de todos os indicadores (seed `indicadores`) diz **"Dados simulados para demonstração"**,
+e ela aparece em todo gráfico do portal. Quando os dados reais chegarem, eles entram pela
+landing normal — e a fonte no seed é atualizada.
+
 ## Fixtures
 
-`fixtures/landing/` tem dados **fictícios** (CNPJs `000…`, estabelecimentos "Exemplo") para o
+`fixtures/landing/` tem poucas linhas **fictícias** (CNPJs `000…`, estabelecimentos "Exemplo") para o
 CI e para testar localmente, nos quatro tipos. Algumas linhas são inválidas de propósito — o
 build com fixtures termina com `WARN` na quarentena (6 linhas, uma delas um número grande demais para INTEGER), e isso é o esperado.
