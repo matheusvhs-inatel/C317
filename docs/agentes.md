@@ -49,18 +49,11 @@ consultar schemas, tabelas, logs e a documentação do Supabase sem sair da sess
 
 - **Somente leitura** (`read_only=true`): o agente consulta, mas não altera nada no banco
   compartilhado. Mudança de schema continua sendo migração Alembic revisada em PR.
-- O id do projeto não fica no repositório: o Claude Code lê da variável `SUPABASE_PROJECT_REF`.
-  Coloque no seu `~/.zshrc` (o valor está no painel do Supabase, em *Project Settings*, ou peça a
-  quem administra o projeto):
-
-  ```bash
-  export SUPABASE_PROJECT_REF=<id-do-projeto>
-  ```
-
+- O id do projeto está no próprio `.mcp.json`. Ele não é credencial: sem login numa conta
+  membro da organização Supabase do time, o servidor não dá acesso a nada.
 - Na primeira sessão, aprove o servidor quando o Claude perguntar e faça login no Supabase pelo
   navegador (`/mcp` → *supabase* → *Authenticate*). Só funciona para quem é membro da
   organização Supabase do time.
-- Sem a variável definida, o servidor simplesmente não conecta — o resto do Claude funciona normal.
 
 ## Skills
 
