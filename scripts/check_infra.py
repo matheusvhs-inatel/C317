@@ -1,5 +1,6 @@
 """Valida secrets no runner; nunca imprime URLs, chaves ou erros do cliente."""
 import json
+import base64
 import os
 import sys
 import uuid
@@ -33,7 +34,14 @@ def main():
     print("PASS: DATABASE_URL conecta ao PostgreSQL com SSL e executa SELECT 1")
     base = os.environ["SUPABASE_URL"].rstrip("/")
     assert urlsplit(base).scheme == "https", "Storage exige HTTPS"
+    assert base == "https://qsadrhxxitlpaivppewy.supabase.co", "SUPABASE_URL não corresponde à URL raiz do projeto C317"
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    assert key == key.strip(), "Chave do Storage contém espaços ou quebra de linha nas extremidades"
+    if key.count(".") == 2:
+        claims = json.loads(base64.urlsafe_b64decode(key.split(".")[1] + "=="))
+        assert claims.get("role") == "service_role", "Secret do Storage não contém uma chave service_role"
+        assert claims.get("ref") == "qsadrhxxitlpaivppewy", "Chave do Storage pertence a outro projeto"
+    print("PASS: URL e identificação da credencial correspondem ao projeto C317")
     headers = {"apikey": key, "Authorization": f"Bearer {key}"}
     bucket = quote(os.environ["SUPABASE_STORAGE_BUCKET"], safe="")
     status, body = request(f"{base}/storage/v1/bucket/{bucket}", headers=headers)
