@@ -80,9 +80,12 @@ python3 docs/diagramas/gerar_diagramas.py     # regenera o .drawio de casos de u
 
 ## Ao trabalhar neste repositório
 
-- Diagramas seguem a identidade visual do projeto (gradiente `#0A4AAD → #6C5CE0 → #C750D6`,
-  cartões brancos com barra de acento, Helvetica). Há uma skill de projeto em
-  `.claude/skills/diagramas-c317/` com as regras e o fluxo de exportação.
+- Dois estilos de diagrama, e eles não se misturam: os de **arquitetura** (`01`–`03`) usam a
+  identidade visual do projeto (gradiente `#0A4AAD → #6C5CE0 → #C750D6`, cartões com barra de
+  acento); os de **notação formal** — casos de uso UML e ER (`04`–`05`) — usam o padrão do draw.io
+  (preto e branco, formas nativas), porque em diagrama de notação o que vale é a notação, não a
+  marca. Há uma skill de projeto em `.claude/skills/diagramas-c317/` com as regras e o fluxo de
+  exportação.
 - Exportar diagrama sempre como `.drawio.png` com XML embutido (`-e`): o PNG continua editável e
   vira anexo direto do relatório de milestone.
 - Não commitar `.venv/`, `node_modules/`, `.DS_Store` nem `.claude/settings.local.json` — todos já
