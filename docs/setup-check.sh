@@ -23,7 +23,7 @@ check "Next.js"     sh -c 'cd apps/web 2>/dev/null && npx --no-install next --ve
 check "Python"      python3 --version
 check "FastAPI"     apps/api/.venv/bin/python -c "import fastapi;print('FastAPI',fastapi.__version__)"
 check "PostgreSQL"  psql --version
-check "dbt"         sh -c 'dbt --version 2>&1 | grep -m1 installed | sed "s/.*installed: */dbt-core /"; dbt --version 2>&1 | grep -m1 duckdb | sed "s/^ *- /+ dbt-/;s/ - .*//"'
+check "dbt"         sh -c 'd=data/.venv/bin/dbt; $d --version 2>&1 | grep -m1 installed | sed "s/.*installed: */dbt-core /"; $d --version 2>&1 | grep -m1 duckdb | sed "s/^ *- /+ dbt-/;s/ - .*//"'
 check "DuckDB"      duckdb --version
 check "VS Code"     code --version
 check "GitHub CLI"  gh --version

@@ -1,0 +1,28 @@
+name: observatorio
+version: "0.1.0"
+config-version: 2
+profile: observatorio
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages", "logs"]
+
+vars:
+  # Diretório com uma subpasta por tipo de dado (hospedagem/, emprego/, empresas/, fluxo/).
+  # No pipeline é a cópia local da landing do object storage; em dev, `landing/` ou os fixtures.
+  landing_path: "landing"
+  # Planilhas exportadas do Excel costumam vir em latin-1; o upload (M6) deve normalizar para UTF-8.
+  csv_encoding: "utf-8"
+
+models:
+  observatorio:
+    bronze:
+      +schema: bronze
+      +materialized: table
+    silver:
+      +schema: silver
+    gold:
+      +schema: gold

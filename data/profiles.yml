@@ -1,0 +1,9 @@
+# Sem segredos aqui: o DuckDB é um arquivo local, recriado a cada execução do pipeline.
+# A conexão com o Postgres de serving fica no publisher (data/publish/), não no dbt.
+observatorio:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('DBT_DUCKDB_PATH', 'target/observatorio.duckdb') }}"
+      threads: 4
