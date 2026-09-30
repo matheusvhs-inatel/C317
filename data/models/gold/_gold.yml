@@ -1,0 +1,131 @@
+version: 2
+
+# Gold: modelo dimensional + camada de publicação (pub_*). As pub_* casam 1:1 com serving.*
+# (docs/modelo-dados.md): o publisher (#9) só copia, não transforma. serving.relatorio não tem
+# pub_* aqui — ele espelha app.relatorio, que vive no Postgres; quem copia é o publisher.
+
+models:
+  - name: dim_periodo
+    columns:
+      - name: periodo
+        data_tests: [unique, not_null]
+
+  - name: dim_setor
+    columns:
+      - name: setor
+        data_tests: [unique, not_null]
+
+  - name: dim_estabelecimento
+    description: Meios de hospedagem; só alimenta agregados — nada individual é publicado.
+    columns:
+      - name: cnpj
+        data_tests: [unique, not_null]
+
+  - name: fct_hospedagem_mensal
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [periodo, cnpj]
+    columns:
+      - name: cnpj
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_estabelecimento')
+                field: cnpj
+
+  - name: fct_emprego_setor
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [periodo, setor]
+    columns:
+      - name: setor
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_setor')
+                field: setor
+
+  - name: fct_empresas_setor
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [periodo, setor]
+    columns:
+      - name: setor
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_setor')
+                field: setor
+
+  - name: fct_fluxo_visitantes
+    columns:
+      - name: periodo
+        data_tests: [unique, not_null]
+
+  # ------------------------------------------------------------------ publicação → serving.*
+  - name: pub_indicador
+    description: → serving.indicador
+    columns:
+      - name: indicador_id
+        data_tests: [unique, not_null]
+      - name: nome
+        data_tests: [not_null]
+      - name: unidade
+        data_tests: [not_null]
+      - name: fonte
+        data_tests: [not_null]
+      - name: periodicidade
+        data_tests: [not_null]
+
+  - name: pub_serie
+    description: → serving.serie (formato longo)
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [indicador_id, periodo, setor]
+    columns:
+      - name: indicador_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('pub_indicador')
+                field: indicador_id
+      - name: periodo
+        data_tests: [not_null]
+      - name: setor
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_setor')
+                field: setor
+      - name: valor
+        data_tests: [not_null]
+      - name: fonte
+        data_tests: [not_null]
+      - name: atualizado_em
+        data_tests: [not_null]
+
+  - name: pub_resumo_cards
+    description: → serving.resumo_card
+    columns:
+      - name: indicador_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('pub_indicador')
+                field: indicador_id
+
+  - name: pub_versao
+    description: → serving.versao
+    columns:
+      - name: versao
+        data_tests: [unique, not_null]
+      - name: checksum
+        data_tests: [not_null]

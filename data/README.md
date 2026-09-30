@@ -75,7 +75,14 @@ planilha do upload (M6).
 |---|---|---|
 | **bronze** | Cópia fiel: todas as colunas como texto, nada é corrigido. Metadados `_arquivo`, `_hash` (SHA-256 dos bytes, igual a `app.upload.hash_sha256`), `_ingerido_em`, `_upload_id`. Tipo sem arquivo gera tabela vazia. | pronto |
 | **silver** | Tipado, validado e deduplicado pela chave de cada tipo; setor pelo CNAE. Linha inválida vai para `silver_quarentena` com motivo legível e o registro original (JSON) — alimenta `app.upload.linhas_rejeitadas`. dbt tests barram a promoção se algo escapar. | pronto |
-| **gold** | Dimensões, fatos e `pub_*` 1:1 com `serving.*` | issue #8 |
+| **gold** | Dimensões (`dim_periodo`, `dim_setor`, `dim_estabelecimento`), fatos (`fct_*`) e a camada de publicação `pub_indicador`, `pub_serie` (formato longo), `pub_resumo_cards`, `pub_versao` — colunas idênticas às de `serving.*`, garantido pelo teste `pub_colunas_iguais_ao_serving`. `serving.relatorio` não passa por aqui: espelha `app.relatorio`, e quem copia é o publisher. | pronto |
+
+### Indicador novo
+
+1. Uma linha em `seeds/indicadores.csv` (id, nome, unidade, fonte, metodologia, periodicidade).
+2. Um bloco `union all` em `models/gold/publicacao/pub_serie.sql` com o cálculo.
+
+Só isso: API e front-end leem `serving.serie` genericamente e passam a mostrar o indicador.
 
 ## Fixtures
 
