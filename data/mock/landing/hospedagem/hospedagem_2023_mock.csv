@@ -1,0 +1,214 @@
+periodo;cnpj;estabelecimento;leitos;ocupacao_pct
+2023-01;00000002000100;Pousada Sapucaí (fictício);34;52,3
+2023-01;00000003000100;Hostel Serra Azul (fictício);18;48,0
+2023-01;00000004000100;Pousada Vale (fictício);24;54,1
+2023-01;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;58,5
+2023-01;00000006000100;Pousada Jacarandá (fictício);41;44,3
+2023-01;00000008000100;Pousada Cachoeira (fictício);39;47,8
+2023-01;00000009000100;Hostel Colina (fictício);41;51,1
+2023-01;00000010000100;Pousada Estação (fictício);13;49,0
+2023-01;00000011000100;Hotel Fazenda Primavera (fictício);106;50,2
+2023-01;00000012000100;Pousada Horizonte (fictício);40;46,1
+2023-01;00000013000100;Hotel Sabiá (fictício);78;45,9
+2023-01;00000014000100;Pousada Quaresmeira (fictício);36;47,7
+2023-01;00000015000100;Hostel Pinheiros (fictício);40;47,9
+2023-01;00000016000100;Pousada Recanto (fictício);10;54,5
+2023-01;00000018000100;Pousada Canto (fictício);31;48,1
+2023-01;00000019000100;Hotel Lago (fictício);98;63,1
+2023-01;00000020000100;Pousada Solar (fictício);17;42,6
+2023-02;00000001000100;Hotel Ipê (fictício);99;41,3
+2023-02;00000002000100;Pousada Sapucaí (fictício);34;55,9
+2023-02;00000003000100;Hostel Serra Azul (fictício);16;56,6
+2023-02;00000004000100;Pousada Vale (fictício);24;63,9
+2023-02;00000005000100;Hotel Fazenda Mantiqueira (fictício);98;61,1
+2023-02;00000009000100;Hostel Colina (fictício);41;64,4
+2023-02;00000011000100;Hotel Fazenda Primavera (fictício);104;57,4
+2023-02;00000012000100;Pousada Horizonte (fictício);40;60,1
+2023-02;00000013000100;Hotel Sabiá (fictício);78;56,9
+2023-02;00000014000100;Pousada Quaresmeira (fictício);36;43,1
+2023-02;00000015000100;Hostel Pinheiros (fictício);40;53,8
+2023-02;00000016000100;Pousada Recanto (fictício);12;67,3
+2023-02;00000017000100;Hotel Fazenda Bela Vista (fictício);50;55,3
+2023-02;00000018000100;Pousada Canto (fictício);29;63,1
+2023-02;00000019000100;Hotel Lago (fictício);98;67,6
+2023-02;00000020000100;Pousada Solar (fictício);15;40,9
+2023-03;00000001000100;Hotel Ipê (fictício);101;48,6
+2023-03;00000002000100;Pousada Sapucaí (fictício);34;52,0
+2023-03;00000003000100;Hostel Serra Azul (fictício);16;58,8
+2023-03;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;64,2
+2023-03;00000006000100;Pousada Jacarandá (fictício);41;57,6
+2023-03;00000008000100;Pousada Cachoeira (fictício);37;64,4
+2023-03;00000009000100;Hostel Colina (fictício);41;70,2
+2023-03;00000010000100;Pousada Estação (fictício);13;51,7
+2023-03;00000011000100;Hotel Fazenda Primavera (fictício);104;65,6
+2023-03;00000012000100;Pousada Horizonte (fictício);42;56,0
+2023-03;00000013000100;Hotel Sabiá (fictício);78;51,1
+2023-03;00000014000100;Pousada Quaresmeira (fictício);38;46,4
+2023-03;00000015000100;Hostel Pinheiros (fictício);40;55,0
+2023-03;00000016000100;Pousada Recanto (fictício);10;63,8
+2023-03;00000017000100;Hotel Fazenda Bela Vista (fictício);50;59,8
+2023-03;00000018000100;Pousada Canto (fictício);29;58,1
+2023-03;00000019000100;Hotel Lago (fictício);100;62,9
+2023-03;00000020000100;Pousada Solar (fictício);15;43,3
+2023-04;00000002000100;Pousada Sapucaí (fictício);34;61,7
+2023-04;00000003000100;Hostel Serra Azul (fictício);16;53,8
+2023-04;00000004000100;Pousada Vale (fictício);26;66,0
+2023-04;00000005000100;Hotel Fazenda Mantiqueira (fictício);98;66,0
+2023-04;00000006000100;Pousada Jacarandá (fictício);41;57,8
+2023-04;00000008000100;Pousada Cachoeira (fictício);37;71,3
+2023-04;00000009000100;Hostel Colina (fictício);39;58,5
+2023-04;00000010000100;Pousada Estação (fictício);13;40,9
+2023-04;00000011000100;Hotel Fazenda Primavera (fictício);106;59,0
+2023-04;00000012000100;Pousada Horizonte (fictício);42;59,0
+2023-04;00000013000100;Hotel Sabiá (fictício);80;56,6
+2023-04;00000014000100;Pousada Quaresmeira (fictício);38;46,2
+2023-04;00000015000100;Hostel Pinheiros (fictício);40;52,3
+2023-04;00000016000100;Pousada Recanto (fictício);10;68,0
+2023-04;00000017000100;Hotel Fazenda Bela Vista (fictício);50;61,8
+2023-04;00000018000100;Pousada Canto (fictício);31;62,1
+2023-04;00000019000100;Hotel Lago (fictício);100;70,2
+2023-04;00000020000100;Pousada Solar (fictício);17;53,1
+2023-05;00000001000100;Hotel Ipê (fictício);99;54,4
+2023-05;00000002000100;Pousada Sapucaí (fictício);34;62,6
+2023-05;00000003000100;Hostel Serra Azul (fictício);18;62,0
+2023-05;00000004000100;Pousada Vale (fictício);24;68,2
+2023-05;00000005000100;Hotel Fazenda Mantiqueira (fictício);98;70,6
+2023-05;00000006000100;Pousada Jacarandá (fictício);39;54,8
+2023-05;00000008000100;Pousada Cachoeira (fictício);39;65,0
+2023-05;00000009000100;Hostel Colina (fictício);39;66,2
+2023-05;00000010000100;Pousada Estação (fictício);15;56,4
+2023-05;00000011000100;Hotel Fazenda Primavera (fictício);106;64,3
+2023-05;00000012000100;Pousada Horizonte (fictício);40;57,9
+2023-05;00000013000100;Hotel Sabiá (fictício);78;52,0
+2023-05;00000014000100;Pousada Quaresmeira (fictício);38;48,8
+2023-05;00000015000100;Hostel Pinheiros (fictício);40;55,8
+2023-05;00000016000100;Pousada Recanto (fictício);12;66,8
+2023-05;00000017000100;Hotel Fazenda Bela Vista (fictício);50;73,4
+2023-05;00000018000100;Pousada Canto (fictício);29;70,8
+2023-05;00000019000100;Hotel Lago (fictício);98;65,9
+2023-05;00000020000100;Pousada Solar (fictício);15;56,2
+2023-06;00000001000100;Hotel Ipê (fictício);99;47,4
+2023-06;00000002000100;Pousada Sapucaí (fictício);34;56,5
+2023-06;00000003000100;Hostel Serra Azul (fictício);18;56,6
+2023-06;00000004000100;Pousada Vale (fictício);26;65,0
+2023-06;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;65,5
+2023-06;00000006000100;Pousada Jacarandá (fictício);39;64,5
+2023-06;00000008000100;Pousada Cachoeira (fictício);37;66,6
+2023-06;00000009000100;Hostel Colina (fictício);39;65,1
+2023-06;00000010000100;Pousada Estação (fictício);13;56,2
+2023-06;00000011000100;Hotel Fazenda Primavera (fictício);104;55,4
+2023-06;00000012000100;Pousada Horizonte (fictício);40;61,4
+2023-06;00000013000100;Hotel Sabiá (fictício);78;58,8
+2023-06;00000014000100;Pousada Quaresmeira (fictício);36;50,9
+2023-06;00000015000100;Hostel Pinheiros (fictício);42;56,5
+2023-06;00000016000100;Pousada Recanto (fictício);10;63,8
+2023-06;00000017000100;Hotel Fazenda Bela Vista (fictício);52;71,9
+2023-06;00000018000100;Pousada Canto (fictício);29;64,3
+2023-06;00000019000100;Hotel Lago (fictício);98;64,3
+2023-06;00000020000100;Pousada Solar (fictício);15;55,8
+2023-07;00000001000100;Hotel Ipê (fictício);99;51,0
+2023-07;00000002000100;Pousada Sapucaí (fictício);34;62,6
+2023-07;00000003000100;Hostel Serra Azul (fictício);18;59,1
+2023-07;00000004000100;Pousada Vale (fictício);24;72,1
+2023-07;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;69,4
+2023-07;00000006000100;Pousada Jacarandá (fictício);39;56,3
+2023-07;00000009000100;Hostel Colina (fictício);39;77,5
+2023-07;00000010000100;Pousada Estação (fictício);13;58,4
+2023-07;00000011000100;Hotel Fazenda Primavera (fictício);104;63,7
+2023-07;00000012000100;Pousada Horizonte (fictício);40;67,8
+2023-07;00000013000100;Hotel Sabiá (fictício);78;53,0
+2023-07;00000014000100;Pousada Quaresmeira (fictício);36;58,7
+2023-07;00000015000100;Hostel Pinheiros (fictício);42;60,4
+2023-07;00000016000100;Pousada Recanto (fictício);10;71,7
+2023-07;00000017000100;Hotel Fazenda Bela Vista (fictício);52;74,7
+2023-07;00000018000100;Pousada Canto (fictício);31;64,5
+2023-07;00000019000100;Hotel Lago (fictício);98;75,4
+2023-07;00000020000100;Pousada Solar (fictício);15;62,3
+2023-08;00000001000100;Hotel Ipê (fictício);99;62,8
+2023-08;00000003000100;Hostel Serra Azul (fictício);16;70,6
+2023-08;00000004000100;Pousada Vale (fictício);24;80,8
+2023-08;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;75,0
+2023-08;00000006000100;Pousada Jacarandá (fictício);41;59,0
+2023-08;00000009000100;Hostel Colina (fictício);39;73,3
+2023-08;00000010000100;Pousada Estação (fictício);15;61,0
+2023-08;00000011000100;Hotel Fazenda Primavera (fictício);104;76,6
+2023-08;00000012000100;Pousada Horizonte (fictício);40;66,6
+2023-08;00000013000100;Hotel Sabiá (fictício);78;56,7
+2023-08;00000014000100;Pousada Quaresmeira (fictício);38;64,3
+2023-08;00000015000100;Hostel Pinheiros (fictício);40;65,3
+2023-08;00000016000100;Pousada Recanto (fictício);12;77,3
+2023-08;00000017000100;Hotel Fazenda Bela Vista (fictício);50;78,4
+2023-08;00000018000100;Pousada Canto (fictício);29;78,0
+2023-08;00000019000100;Hotel Lago (fictício);100;84,6
+2023-08;00000020000100;Pousada Solar (fictício);15;70,1
+2023-09;00000001000100;Hotel Ipê (fictício);101;50,4
+2023-09;00000003000100;Hostel Serra Azul (fictício);16;58,9
+2023-09;00000004000100;Pousada Vale (fictício);26;54,6
+2023-09;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;66,9
+2023-09;00000006000100;Pousada Jacarandá (fictício);41;58,4
+2023-09;00000008000100;Pousada Cachoeira (fictício);37;71,9
+2023-09;00000009000100;Hostel Colina (fictício);39;62,1
+2023-09;00000010000100;Pousada Estação (fictício);13;52,9
+2023-09;00000012000100;Pousada Horizonte (fictício);40;53,2
+2023-09;00000013000100;Hotel Sabiá (fictício);78;57,5
+2023-09;00000014000100;Pousada Quaresmeira (fictício);36;44,6
+2023-09;00000015000100;Hostel Pinheiros (fictício);42;56,5
+2023-09;00000016000100;Pousada Recanto (fictício);10;75,0
+2023-09;00000017000100;Hotel Fazenda Bela Vista (fictício);50;62,1
+2023-09;00000018000100;Pousada Canto (fictício);29;61,2
+2023-09;00000020000100;Pousada Solar (fictício);17;59,0
+2023-10;00000001000100;Hotel Ipê (fictício);101;64,4
+2023-10;00000002000100;Pousada Sapucaí (fictício);34;73,4
+2023-10;00000003000100;Hostel Serra Azul (fictício);16;64,1
+2023-10;00000004000100;Pousada Vale (fictício);26;81,7
+2023-10;00000005000100;Hotel Fazenda Mantiqueira (fictício);98;78,9
+2023-10;00000006000100;Pousada Jacarandá (fictício);41;70,9
+2023-10;00000008000100;Pousada Cachoeira (fictício);39;71,7
+2023-10;00000009000100;Hostel Colina (fictício);41;72,4
+2023-10;00000010000100;Pousada Estação (fictício);13;61,2
+2023-10;00000011000100;Hotel Fazenda Primavera (fictício);104;64,6
+2023-10;00000012000100;Pousada Horizonte (fictício);42;67,2
+2023-10;00000013000100;Hotel Sabiá (fictício);78;67,7
+2023-10;00000014000100;Pousada Quaresmeira (fictício);38;61,6
+2023-10;00000015000100;Hostel Pinheiros (fictício);40;70,7
+2023-10;00000016000100;Pousada Recanto (fictício);10;78,9
+2023-10;00000017000100;Hotel Fazenda Bela Vista (fictício);50;72,7
+2023-10;00000018000100;Pousada Canto (fictício);29;71,8
+2023-10;00000019000100;Hotel Lago (fictício);98;74,7
+2023-10;00000020000100;Pousada Solar (fictício);15;64,2
+2023-11;00000001000100;Hotel Ipê (fictício);101;57,0
+2023-11;00000002000100;Pousada Sapucaí (fictício);34;59,3
+2023-11;00000003000100;Hostel Serra Azul (fictício);16;58,1
+2023-11;00000004000100;Pousada Vale (fictício);24;62,5
+2023-11;00000005000100;Hotel Fazenda Mantiqueira (fictício);98;64,3
+2023-11;00000006000100;Pousada Jacarandá (fictício);39;61,1
+2023-11;00000008000100;Pousada Cachoeira (fictício);39;69,0
+2023-11;00000009000100;Hostel Colina (fictício);41;65,9
+2023-11;00000010000100;Pousada Estação (fictício);15;46,1
+2023-11;00000011000100;Hotel Fazenda Primavera (fictício);104;65,0
+2023-11;00000012000100;Pousada Horizonte (fictício);40;54,3
+2023-11;00000013000100;Hotel Sabiá (fictício);80;54,3
+2023-11;00000014000100;Pousada Quaresmeira (fictício);38;54,8
+2023-11;00000015000100;Hostel Pinheiros (fictício);40;58,4
+2023-11;00000016000100;Pousada Recanto (fictício);10;71,9
+2023-11;00000017000100;Hotel Fazenda Bela Vista (fictício);52;68,8
+2023-11;00000020000100;Pousada Solar (fictício);15;52,0
+2023-12;00000001000100;Hotel Ipê (fictício);101;42,3
+2023-12;00000002000100;Pousada Sapucaí (fictício);34;45,1
+2023-12;00000003000100;Hostel Serra Azul (fictício);18;48,6
+2023-12;00000004000100;Pousada Vale (fictício);24;53,3
+2023-12;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;52,5
+2023-12;00000006000100;Pousada Jacarandá (fictício);39;53,8
+2023-12;00000008000100;Pousada Cachoeira (fictício);37;54,7
+2023-12;00000009000100;Hostel Colina (fictício);39;56,2
+2023-12;00000010000100;Pousada Estação (fictício);13;44,5
+2023-12;00000011000100;Hotel Fazenda Primavera (fictício);104;41,8
+2023-12;00000012000100;Pousada Horizonte (fictício);40;48,8
+2023-12;00000013000100;Hotel Sabiá (fictício);80;37,1
+2023-12;00000014000100;Pousada Quaresmeira (fictício);38;46,4
+2023-12;00000015000100;Hostel Pinheiros (fictício);40;51,1
+2023-12;00000016000100;Pousada Recanto (fictício);12;52,9
+2023-12;00000017000100;Hotel Fazenda Bela Vista (fictício);50;46,7
+2023-12;00000018000100;Pousada Canto (fictício);29;52,7
+2023-12;00000019000100;Hotel Lago (fictício);98;54,4
+2023-12;00000020000100;Pousada Solar (fictício);15;43,8
