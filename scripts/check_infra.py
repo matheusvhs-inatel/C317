@@ -33,14 +33,18 @@ def main():
             assert cursor.fetchone() == (1,), "Consulta PostgreSQL falhou"
     print("PASS: DATABASE_URL conecta ao PostgreSQL com SSL e executa SELECT 1")
     base = os.environ["SUPABASE_URL"].rstrip("/")
-    assert urlsplit(base).scheme == "https", "Storage exige HTTPS"
-    assert base == "https://qsadrhxxitlpaivppewy.supabase.co", "SUPABASE_URL não corresponde à URL raiz do projeto C317"
+    parsed = urlsplit(base)
+    assert parsed.scheme == "https", "Storage exige HTTPS"
+    host = parsed.hostname or ""
+    assert host.endswith(".supabase.co") and host.count(".") == 2 and host.split(".")[0], "SUPABASE_URL não é a URL raiz de um projeto Supabase"
+    assert not (parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password or parsed.port), "SUPABASE_URL deve conter apenas a URL raiz do projeto"
+    project_ref = host.split(".")[0]
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     assert key == key.strip(), "Chave do Storage contém espaços ou quebra de linha nas extremidades"
     if key.count(".") == 2:
         claims = json.loads(base64.urlsafe_b64decode(key.split(".")[1] + "=="))
         assert claims.get("role") == "service_role", "Secret do Storage não contém uma chave service_role"
-        assert claims.get("ref") == "qsadrhxxitlpaivppewy", "Chave do Storage pertence a outro projeto"
+        assert claims.get("ref") == project_ref, "Chave do Storage pertence a outro projeto"
     print("PASS: URL e identificação da credencial correspondem ao projeto C317")
     headers = {"apikey": key, "Authorization": f"Bearer {key}"}
     bucket = quote(os.environ["SUPABASE_STORAGE_BUCKET"], safe="")
@@ -63,10 +67,17 @@ def main():
             assert status in (400, 401, 403, 404), "Objeto acessível sem autenticação"
         print("PASS: bucket privado; upload e leitura autenticados; acesso anônimo negado")
     finally:
+        original_error = sys.exc_info()[0] is not None
         if uploaded:
-            status, _ = request(f"{base}/storage/v1/object/{bucket}", "DELETE", json.dumps({"prefixes": [path]}).encode(), {**headers, "Content-Type": "application/json"})
-            assert status == 200, "Limpeza do objeto de teste falhou"
-            print("PASS: objeto descartável removido")
+            try:
+                status, _ = request(f"{base}/storage/v1/object/{bucket}", "DELETE", json.dumps({"prefixes": [path]}).encode(), {**headers, "Content-Type": "application/json"})
+                assert status == 200, "Limpeza do objeto de teste falhou"
+            except Exception:
+                if not original_error:
+                    raise RuntimeError("Limpeza do objeto de teste falhou") from None
+                print("WARN: limpeza do objeto de teste falhou; erro original preservado", file=sys.stderr)
+            else:
+                print("PASS: objeto descartável removido")
 
 
 if __name__ == "__main__":

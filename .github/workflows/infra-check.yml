@@ -2,11 +2,8 @@ name: Validar infraestrutura
 
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/m4-infra-supabase]
-    paths:
-      - .github/workflows/infra-check.yml
-      - scripts/check_infra.py
+  schedule:
+    - cron: '0 11 * * 1' # Segundas, 08:00 BRT.
 
 permissions:
   contents: read

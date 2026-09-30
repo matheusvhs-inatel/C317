@@ -5,8 +5,8 @@ Branch: `feat/m4-infra-supabase`.
 
 ## Checklist
 
-- [x] Criar projeto PostgreSQL gerenciado no Supabase (ativo, plano Free, região São Paulo; verificado pelo conector).
-- [x] Criar bucket privado `c317` com prefixos `landing/`, `delta/`, `relatorios/` (verificado pelo conector).
+- [x] Criar projeto PostgreSQL gerenciado no Supabase (ativo, plano Free, região São Paulo).
+- [x] Criar bucket privado `c317` com prefixos `landing/`, `delta/`, `relatorios/` (existência e privacidade verificadas).
 - [x] Cadastrar secrets no repositório `matheusvhs/C317` (nomes verificados pelo CLI).
 - [x] Criar `apps/api/.env.example` e `data/.env.example`, sem credenciais reais.
 - [x] Validar conexão PostgreSQL com SSL e leitura/escrita no Storage pelo GitHub Actions.
@@ -28,8 +28,9 @@ esses arquivos nem implementa a conexão com banco ou storage.
 - Evidência: https://github.com/matheusvhs/C317/actions/runs/36780705615
 - Exemplos publicados na branch `feat/m4-infra-supabase`, sem credenciais reais.
 - GitHub: `matheusvhs` tem acesso admin; `Stenishh`, `hfc10` e `AntonioAugustoo`
-  têm acesso write. Membros da organização Supabase ainda não foram confirmados:
-  o conector não lista membros e não há navegador conectado nesta sessão.
+  têm acesso write. Membros da organização Supabase: pendente de confirmação.
+- A validação pode ser executada manualmente e, após o merge, semanalmente às
+  segundas-feiras, às 08:00 BRT.
 
 ## 1. Criar o PostgreSQL
 
@@ -85,7 +86,7 @@ Alternativa pelo GitHub CLI: execute `gh auth login` se necessário e use os
 comandos abaixo. Cada comando solicita o valor por entrada interativa oculta;
 não coloque valores secretos diretamente na linha de comando.
 
-```powershell
+```bash
 gh secret set DATABASE_URL --repo matheusvhs/C317
 gh secret set SUPABASE_URL --repo matheusvhs/C317
 gh secret set SUPABASE_SERVICE_ROLE_KEY --repo matheusvhs/C317
