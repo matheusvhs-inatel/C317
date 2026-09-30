@@ -25,11 +25,11 @@ def main():
             raise RuntimeError(f"Variável ausente: {key}")
     database_url = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1).replace("postgresql+asyncpg://", "postgresql://", 1)
     with psycopg.connect(database_url, connect_timeout=20, sslmode="require") as connection:
+        # O pooler termina TLS; pg_stat_ssl mostra a conexão interna dele.
+        assert connection.pgconn.ssl_in_use, "Conexão sem SSL"
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
             assert cursor.fetchone() == (1,), "Consulta PostgreSQL falhou"
-            cursor.execute("SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()")
-            assert cursor.fetchone() == (True,), "Conexão sem SSL"
     print("PASS: DATABASE_URL conecta ao PostgreSQL com SSL e executa SELECT 1")
     base = os.environ["SUPABASE_URL"].rstrip("/")
     assert urlsplit(base).scheme == "https", "Storage exige HTTPS"
