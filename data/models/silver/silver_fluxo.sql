@@ -1,7 +1,7 @@
 -- Fluxo de visitantes por período.
 select
     periodo_data            as periodo,
-    visitantes_num::integer as visitantes,
+    visitantes_int          as visitantes,
     _arquivo,
     _hash,
     _upload_id,

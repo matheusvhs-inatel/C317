@@ -16,6 +16,16 @@
     end
 {%- endmacro %}
 
+{# Contagem já no tipo de destino (INTEGER): NULL se não for número inteiro ou se não couber em
+   INTEGER. Validar sobre este valor garante que o silver nunca falha no cast — o que não cabe
+   vai para a quarentena em vez de derrubar o build. #}
+{% macro inteiro_br(coluna) -%}
+    case
+        when {{ numero_br(coluna) }} = floor({{ numero_br(coluna) }})
+            then try_cast({{ numero_br(coluna) }} as integer)
+    end
+{%- endmacro %}
+
 {# Período mensal ("2025-01", "2025/1", "01/2025") ou anual ("2025") → primeiro dia do período. #}
 {% macro periodo_para_data(coluna) -%}
     coalesce(

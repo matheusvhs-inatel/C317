@@ -3,7 +3,7 @@ select
     periodo_data          as periodo,
     cnpj_digitos          as cnpj,
     trim(estabelecimento) as estabelecimento,
-    leitos_num::integer   as leitos,
+    leitos_int            as leitos,
     ocupacao_num          as ocupacao_pct,
     _arquivo,
     _hash,

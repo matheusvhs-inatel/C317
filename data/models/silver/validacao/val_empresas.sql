@@ -8,7 +8,7 @@ convertido as (
         *,
         {{ periodo_para_data('periodo') }} as periodo_data,
         {{ so_digitos('cnae') }}           as cnae_digitos,
-        {{ numero_br('empresas') }}        as empresas_num
+        {{ inteiro_br('empresas') }}       as empresas_int
     from bruto
 )
 
@@ -17,6 +17,6 @@ select
     coalesce(
         {{ motivo_campo('periodo', 'periodo', 'periodo_data is not null') }},
         {{ motivo_campo('cnae', 'cnae', 'length(cnae_digitos) between 2 and 7') }},
-        {{ motivo_campo('empresas', 'empresas', 'empresas_num >= 0 and empresas_num = floor(empresas_num)') }}
+        {{ motivo_campo('empresas', 'empresas', 'empresas_int >= 0') }}
     ) as _motivo
 from convertido

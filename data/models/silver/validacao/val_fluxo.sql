@@ -7,7 +7,7 @@ convertido as (
     select
         *,
         {{ periodo_para_data('periodo') }} as periodo_data,
-        {{ numero_br('visitantes') }}      as visitantes_num
+        {{ inteiro_br('visitantes') }}     as visitantes_int
     from bruto
 )
 
@@ -15,6 +15,6 @@ select
     *,
     coalesce(
         {{ motivo_campo('periodo', 'periodo', 'periodo_data is not null') }},
-        {{ motivo_campo('visitantes', 'visitantes', 'visitantes_num >= 0 and visitantes_num = floor(visitantes_num)') }}
+        {{ motivo_campo('visitantes', 'visitantes', 'visitantes_int >= 0') }}
     ) as _motivo
 from convertido

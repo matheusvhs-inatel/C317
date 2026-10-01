@@ -3,7 +3,7 @@ select
     periodo_data                        as periodo,
     cnae_digitos                        as cnae,
     {{ setor_do_cnae('cnae_digitos') }} as setor,
-    empresas_num::integer               as empresas,
+    empresas_int                        as empresas,
     _arquivo,
     _hash,
     _upload_id,

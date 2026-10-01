@@ -81,4 +81,4 @@ planilha do upload (M6).
 
 `fixtures/landing/` tem dados **fictícios** (CNPJs `000…`, estabelecimentos "Exemplo") para o
 CI e para testar localmente, nos quatro tipos. Algumas linhas são inválidas de propósito — o
-build com fixtures termina com `WARN` na quarentena (5 linhas), e isso é o esperado.
+build com fixtures termina com `WARN` na quarentena (6 linhas, uma delas um número grande demais para INTEGER), e isso é o esperado.
