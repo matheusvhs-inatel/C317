@@ -1,0 +1,29 @@
+name: Validar infraestrutura
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 11 * * 1' # Segundas, 08:00 BRT.
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar cliente PostgreSQL
+        run: python -m pip install 'psycopg[binary]==3.2.10'
+      - name: Validar banco e Storage sem expor credenciais
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+          STORAGE_LANDING_PREFIX: ${{ vars.STORAGE_LANDING_PREFIX }}
+        run: python scripts/check_infra.py
