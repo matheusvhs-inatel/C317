@@ -3,11 +3,15 @@
 -- a linha correspondente no seed indicadores — sem tocar em API nem front-end.
 with calculos as (
 
+    -- Ocupação só existe onde há leitos. Estabelecimento com 0 leitos (fechado para reforma, por
+    -- exemplo) é dado válido e conta em leitos e meios_hospedagem, mas um período em que todos os
+    -- informantes têm 0 leitos fica sem ponto de ocupação, em vez de publicar NULL.
     select
         'ocupacao_media' as indicador_id, periodo, 'total' as setor,
-        round(sum(leitos_ocupados) / nullif(sum(leitos), 0) * 100, 2) as valor
+        round(sum(leitos_ocupados) / sum(leitos) * 100, 2) as valor
     from {{ ref('fct_hospedagem_mensal') }}
     group by periodo
+    having sum(leitos) > 0
 
     union all
     select 'leitos', periodo, 'total', sum(leitos)
