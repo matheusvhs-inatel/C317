@@ -42,7 +42,8 @@ def upgrade() -> None:
          'anual'),
         ('empresas_turismo', 'Empresas do turismo', 'empresas',
          'Empresas ativas nas atividades características do turismo.', '{FONTE}',
-         'Soma das empresas ativas nos CNAE das Atividades Características do Turismo (ACT/IBGE), por setor e no total.',
+         'Soma das empresas ativas nos CNAE das Atividades Características do Turismo (ACT/IBGE), '
+         'por setor e no total.',
          'anual'),
         ('visitantes', 'Fluxo de visitantes', 'visitantes',
          'Visitantes registrados no município no período.', '{FONTE}',

@@ -153,6 +153,11 @@ def upgrade() -> None:
     op.execute("CREATE INDEX ix_serie_indicador_periodo ON serving.serie (indicador_id, periodo)")
     op.execute("CREATE INDEX ix_upload_status_enviado ON app.upload (status, enviado_em DESC)")
 
+    # O Alembic cria alembic_version no schema public, que o Supabase expõe na API REST com
+    # permissão total para os papéis anon e authenticated. RLS sem nenhuma policy bloqueia esses
+    # papéis; a API e o Alembic conectam como dono da tabela e não são afetados.
+    op.execute("ALTER TABLE alembic_version ENABLE ROW LEVEL SECURITY")
+
 
 def downgrade() -> None:
     # Ordem inversa por causa das FKs. Sem CASCADE de propósito: se alguém tiver criado outro
