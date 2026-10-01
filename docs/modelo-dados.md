@@ -173,7 +173,8 @@ CREATE TABLE serving.versao (
     checksum   text        NOT NULL
 );
 
-CREATE INDEX ON serving.serie (indicador_id, periodo);
+-- serving.serie não precisa de índice próprio: a PK (indicador_id, periodo, setor) já atende
+-- às consultas por indicador e período.
 CREATE INDEX ON app.upload (status, enviado_em DESC);
 ```
 
