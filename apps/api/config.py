@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     # Origens autorizadas a chamar a API pelo navegador (front local em desenvolvimento).
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    # Supabase Storage, onde ficam os PDFs dos relatórios. A chave é de uso exclusivo do servidor.
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
+    supabase_storage_bucket: str = "c317"
+
     @property
     def sqlalchemy_url(self) -> str:
         """URL com o driver psycopg 3 explícito.

@@ -1,0 +1,32 @@
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import Session
+
+from database import get_db
+from schemas.relatorio import Relatorio
+from services import relatorios, storage
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/relatorios", tags=["relatorios"])
+
+
+@router.get("", response_model=list[Relatorio])
+def listar(ano: int | None = None, tag: str | None = None, db: Session = Depends(get_db)):
+    """Lista os relatórios publicados, com filtro opcional por ano e por tag."""
+    return relatorios.listar(db, ano, tag)
+
+
+@router.get("/{relatorio_id}/download", response_class=RedirectResponse, status_code=307)
+def download(relatorio_id: int, db: Session = Depends(get_db)):
+    """Redireciona para um link temporário do PDF no storage, que continua privado."""
+    caminho = relatorios.caminho_pdf(db, relatorio_id)
+    if caminho is None:
+        raise HTTPException(status_code=404, detail="Relatório não encontrado")
+    try:
+        return RedirectResponse(storage.url_assinada(caminho), status_code=307)
+    except Exception:
+        # O cliente recebe só o 502; o motivo real fica no log do servidor.
+        logger.exception("Falha ao gerar o link do PDF %s", caminho)
+        raise HTTPException(status_code=502, detail="Não foi possível gerar o link do PDF") from None
