@@ -71,6 +71,7 @@ docs/milestones/   enunciados e entregas dos milestones
 ```bash
 bash docs/setup-check.sh                      # confere o ambiente de quem for desenvolver
 cd apps/api && .venv/bin/uvicorn main:app --reload   # API local em http://127.0.0.1:8000/docs
+cd data && DBT_PROFILES_DIR=. .venv/bin/dbt build --vars '{landing_path: fixtures/landing}'   # pipeline com dados de exemplo (Python ≤ 3.13; ver data/README.md)
 python3 docs/diagramas/gerar_diagramas.py     # regenera o .drawio de casos de uso + ER
 ```
 

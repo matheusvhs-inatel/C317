@@ -1,0 +1,5 @@
+periodo;cnpj;estabelecimento;leitos;ocupacao_pct
+2025-01;00000000000100;Pousada Exemplo A;24;61,5
+2025-01;00000000000200;Hotel Exemplo B;80;72
+2025-02;00000000000100;Pousada Exemplo A;24;
+2025-02;00000000000200;Hotel Exemplo B;80;valor inválido

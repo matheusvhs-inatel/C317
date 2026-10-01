@@ -1,0 +1,32 @@
+version: 2
+
+# As colunas de dados dependem do layout de cada planilha (definido na digitalização, issue #5)
+# e entram todas como texto. Só as colunas de metadados são contrato do bronze.
+
+models:
+  - name: bronze_hospedagem
+    description: Cópia fiel das planilhas de hospedagem (ocupação, leitos, meios de hospedagem).
+    columns: &metadados
+      - name: _arquivo
+        description: Caminho do CSV de origem na landing.
+        data_tests: [not_null]
+      - name: _hash
+        description: SHA-256 dos bytes do arquivo — o mesmo de app.upload.hash_sha256.
+        data_tests: [not_null]
+      - name: _ingerido_em
+        description: Momento em que o pipeline leu o arquivo.
+        data_tests: [not_null]
+      - name: _upload_id
+        description: id em app.upload, vindo do prefixo `<id>__` do nome do arquivo. NULL para dado histórico digitalizado.
+
+  - name: bronze_emprego
+    description: Cópia fiel das planilhas de emprego por setor.
+    columns: *metadados
+
+  - name: bronze_empresas
+    description: Cópia fiel das planilhas de empresas por setor.
+    columns: *metadados
+
+  - name: bronze_fluxo
+    description: Cópia fiel das planilhas de fluxo de visitantes.
+    columns: *metadados
