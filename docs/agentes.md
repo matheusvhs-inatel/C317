@@ -13,6 +13,7 @@ de quem começou.
 | `.claude/settings.local.json` | Configuração **pessoal** de cada pessoa. Está no `.gitignore` — não commitar. |
 | `.claude/skills/drawio-skill/` | Skill de diagramas (MIT, de [Agents365-ai/drawio-skill](https://github.com/Agents365-ai/drawio-skill)), versionada para o time não precisar instalar nada. |
 | `.claude/skills/diagramas-c317/` | Skill do projeto: identidade visual dos diagramas e fluxo de exportação usado nos relatórios de milestone. |
+| `.mcp.json` | Servidores MCP compartilhados: hoje só o do Supabase (ver abaixo). |
 
 ## Pré-requisitos
 
@@ -40,6 +41,19 @@ No VS Code, a extensão `hediet.vscode-drawio` abre os `.drawio` direto no edito
 | `/code-review` | Revisa o diff da branch antes de abrir o PR |
 | `/artifacts` | Lista as páginas publicadas na sessão |
 | `!<comando>` | Roda um comando do shell direto no prompt (ex.: `!git log --oneline -5`) |
+
+## MCP do Supabase
+
+O `.mcp.json` conecta o Claude ao projeto Supabase do time (o mesmo do `DATABASE_URL`), para
+consultar schemas, tabelas, logs e a documentação do Supabase sem sair da sessão.
+
+- **Somente leitura** (`read_only=true`): o agente consulta, mas não altera nada no banco
+  compartilhado. Mudança de schema continua sendo migração Alembic revisada em PR.
+- O id do projeto está no próprio `.mcp.json`. Ele não é credencial: sem login numa conta
+  membro da organização Supabase do time, o servidor não dá acesso a nada.
+- Na primeira sessão, aprove o servidor quando o Claude perguntar e faça login no Supabase pelo
+  navegador (`/mcp` → *supabase* → *Authenticate*). Só funciona para quem é membro da
+  organização Supabase do time.
 
 ## Skills
 
