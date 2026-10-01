@@ -17,7 +17,7 @@ quanto simplifique o código.
 
 | Camada | Escolha | Observação |
 |---|---|---|
-| Front-end | Next.js (PWA) — decisão adiada | Contrato da API já congelado, então pode ser decidido depois |
+| Front-end | Next.js (PWA) + Recharts, hospedado na Vercel | `apps/web/` · decisão no ADR-002 (`docs/adr/002-front-end.md`); front genérico por indicador, consome só a API |
 | API | FastAPI + Pydantic + SQLAlchemy | `apps/api/` · OpenAPI é o contrato entre as duplas de front e back |
 | Banco | PostgreSQL | schema `app` (OLTP) + schema `serving` (espelho de leitura) |
 | Pipeline | dbt + DuckDB, tabelas Delta | roda no GitHub Actions (cron + `workflow_dispatch`), nunca em servidor próprio |
@@ -31,7 +31,7 @@ no ADR-001, em `docs/arquitetura.md` §1; não reabrir essa decisão sem ler).
 ## Estrutura do repositório
 
 ```
-apps/web/          front-end (a definir; contrato já congelado)
+apps/web/          front-end Next.js PWA (ADR-002; contrato da API já congelado)
 apps/api/          FastAPI — routers/ services/ models/ migrations/
 data/              projeto dbt-duckdb: models/bronze|silver|gold, tests/, macros/
 data/publish/      publisher: materialização gold → Postgres serving
