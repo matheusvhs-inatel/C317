@@ -1,6 +1,7 @@
 """Acesso ao Supabase Storage pela API REST, sem SDK, como em scripts/check_infra.py."""
 
 import json
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -21,6 +22,10 @@ def url_assinada(caminho: str) -> str:
         headers={"apikey": chave, "Authorization": f"Bearer {chave}", "Content-Type": "application/json"},
         method="POST",
     )
-    with urlopen(requisicao, timeout=10) as resposta:
-        # O Storage devolve um caminho relativo a /storage/v1, já com o token de acesso.
-        return f"{base}/storage/v1{json.load(resposta)['signedURL']}"
+    try:
+        with urlopen(requisicao, timeout=10) as resposta:
+            # O Storage devolve um caminho relativo a /storage/v1, já com o token de acesso.
+            return f"{base}/storage/v1{json.load(resposta)['signedURL']}"
+    except HTTPError as erro:
+        # O motivo (ex.: "Object not found") vem no corpo da resposta, não na mensagem do HTTPError.
+        raise RuntimeError(f"Storage respondeu HTTP {erro.code}: {erro.read().decode()[:300]}") from erro

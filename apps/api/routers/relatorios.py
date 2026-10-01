@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -6,6 +8,7 @@ from database import get_db
 from schemas.relatorio import Relatorio
 from services import relatorios, storage
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/relatorios", tags=["relatorios"])
 
 
@@ -24,4 +27,6 @@ def download(relatorio_id: int, db: Session = Depends(get_db)):
     try:
         return RedirectResponse(storage.url_assinada(caminho), status_code=307)
     except Exception:
-        raise HTTPException(status_code=502, detail="Não foi possível gerar o link do PDF")
+        # O cliente recebe só o 502; o motivo real fica no log do servidor.
+        logger.exception("Falha ao gerar o link do PDF %s", caminho)
+        raise HTTPException(status_code=502, detail="Não foi possível gerar o link do PDF") from None
