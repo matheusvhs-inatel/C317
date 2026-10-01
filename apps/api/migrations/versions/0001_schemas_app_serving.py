@@ -150,7 +150,8 @@ def upgrade() -> None:
         )
     """)
 
-    op.execute("CREATE INDEX ix_serie_indicador_periodo ON serving.serie (indicador_id, periodo)")
+    # serving.serie dispensa índice próprio: a PK (indicador_id, periodo, setor) já atende às
+    # consultas por indicador e período.
     op.execute("CREATE INDEX ix_upload_status_enviado ON app.upload (status, enviado_em DESC)")
 
     # O Alembic cria alembic_version no schema public, que o Supabase expõe na API REST com
