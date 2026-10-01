@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
-from routers import health, meta
+from routers import health, meta, relatorios
 
 app = FastAPI(title="Observatório do Turismo de SRS")
 
@@ -15,3 +15,4 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(meta.router, prefix="/api/v1")
+app.include_router(relatorios.router, prefix="/api/v1")
