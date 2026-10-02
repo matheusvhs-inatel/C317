@@ -1,0 +1,84 @@
+name: Pipeline de dados
+
+# Plano analítico: landing → dbt (bronze → silver → gold + testes) → publisher → serving.
+# Roda só aqui, nunca no caminho de uma requisição do site (docs/arquitetura.md §2).
+# O disparo pela API ao publicar um upload (UC10, spike 3) entra no M6 via workflow_dispatch.
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'  # a cada 6 horas; sem mudança nos dados, o publisher não republica
+  workflow_dispatch:
+    inputs:
+      upload_id:
+        description: 'Upload que motivou a execução (app.upload.id); vazio = execução manual'
+        required: false
+        default: ''
+      forcar:
+        description: 'Republicar mesmo que os dados não tenham mudado'
+        type: boolean
+        default: false
+
+run-name: ${{ inputs.upload_id && format('Pipeline · upload {0}', inputs.upload_id) || format('Pipeline · {0}', github.event_name) }}
+
+# Nunca duas publicações ao mesmo tempo; uma execução nova espera a anterior terminar.
+concurrency:
+  group: pipeline-publicacao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pipeline:
+    name: dbt build e publicação
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: data/requirements.txt
+
+      - name: Instalar dependências
+        run: python -m pip install -r data/requirements.txt
+
+      - name: Montar landing (dados simulados + uploads do Storage)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+          STORAGE_LANDING_PREFIX: ${{ vars.STORAGE_LANDING_PREFIX }}
+        run: python data/publish/montar_landing.py --destino data/landing
+
+      # Se algum teste do dbt falhar, o job para aqui e o publisher não roda:
+      # serving continua na versão anterior.
+      - name: dbt build (modelos + testes de qualidade)
+        working-directory: data
+        env:
+          DBT_PROFILES_DIR: .
+        run: |
+          dbt build --vars '{"landing_path": "landing"}'
+
+      - name: Publicar em serving
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: >-
+          python data/publish/publicar.py
+          --duckdb data/target/observatorio.duckdb
+          --quarentena-csv data/target/quarentena.csv
+          ${{ inputs.forcar && '--forcar' || '' }}
+
+      # Linhas barradas e resultado dos testes ficam anexados ao run, mesmo se algo falhar.
+      - name: Anexar quarentena e resultados do dbt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-${{ github.run_id }}
+          path: |
+            data/target/quarentena.csv
+            data/target/run_results.json
+          if-no-files-found: ignore
+          retention-days: 30

@@ -26,6 +26,8 @@ jobs:
       - name: Testar API
         working-directory: apps/api
         run: python -m pytest -q tests
+      - name: Testar scripts do pipeline (montagem da landing)
+        run: python -m pytest -q data/publish/tests
 
   dbt:
     name: dbt build
