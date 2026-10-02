@@ -1,0 +1,105 @@
+version: 2
+
+# Silver: tipado, validado e deduplicado. Linha que não passa na validação não entra aqui — vai
+# para silver_quarentena com o motivo. Os testes abaixo são a última barreira: se algum falhar,
+# o dbt build fica vermelho e o publisher não promove nada (docs/arquitetura.md §5).
+
+models:
+  - name: silver_hospedagem
+    description: Ocupação e leitos por estabelecimento e mês.
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [periodo, cnpj]
+    columns:
+      - name: periodo
+        data_tests: [not_null]
+      - name: cnpj
+        description: 14 dígitos, sem pontuação.
+        data_tests: [not_null]
+      - name: estabelecimento
+        data_tests: [not_null]
+      - name: leitos
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+      - name: ocupacao_pct
+        description: Taxa de ocupação no mês, de 0 a 100.
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+                maximo: 100
+
+  - name: silver_emprego
+    description: Vínculos de emprego por CNAE e período.
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [periodo, cnae]
+    columns:
+      - name: periodo
+        data_tests: [not_null]
+      - name: cnae
+        data_tests: [not_null]
+      - name: setor
+        description: Setor turístico pelo seed cnae_setor; NULL = CNAE fora do turismo.
+      - name: vinculos
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+
+  - name: silver_empresas
+    description: Empresas ativas por CNAE e período.
+    data_tests:
+      - combinacao_unica:
+          arguments:
+            colunas: [periodo, cnae]
+    columns:
+      - name: periodo
+        data_tests: [not_null]
+      - name: cnae
+        data_tests: [not_null]
+      - name: setor
+        description: Setor turístico pelo seed cnae_setor; NULL = CNAE fora do turismo.
+      - name: empresas
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+
+  - name: silver_fluxo
+    description: Visitantes por período.
+    columns:
+      - name: periodo
+        data_tests: [not_null, unique]
+      - name: visitantes
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+
+  - name: silver_quarentena
+    description: >
+      Linhas barradas na validação de todos os tipos, com motivo legível e o registro original
+      em JSON. O teste só avisa (warn): linha em quarentena não é erro do pipeline, é dado que o
+      gestor precisa corrigir na planilha.
+    data_tests:
+      - tabela_vazia:
+          config:
+            severity: warn
+    columns:
+      - name: tipo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [hospedagem, emprego, empresas, fluxo]
+      - name: motivo
+        data_tests: [not_null]

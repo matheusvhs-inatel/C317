@@ -1,0 +1,45 @@
+version: 2
+
+seeds:
+  - name: cnae_setor
+    description: >
+      Classifica CNAE (2.0) em setores do turismo pelo prefixo mais longo que casar, com base nas
+      Atividades Características do Turismo (ACT) do IBGE. CNAE sem prefixo aqui fica fora do
+      turismo (setor NULL no silver). Revisar com a SMCELT se algum setor local faltar.
+    config:
+      column_types:
+        cnae_prefixo: varchar
+        setor: varchar
+        descricao: varchar
+    columns:
+      - name: cnae_prefixo
+        data_tests: [unique, not_null]
+      - name: setor
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('setores')
+                field: setor
+
+  - name: indicadores
+    description: >
+      Catálogo de indicadores publicados (vira serving.indicador). Indicador novo = uma linha aqui
+      + o cálculo em pub_serie. A fonte declara "dados simulados" enquanto a série vier dos mocks
+      (issue #5); troque quando entrarem os dados reais.
+    columns:
+      - name: indicador_id
+        data_tests: [unique, not_null]
+      - name: fonte
+        data_tests: [not_null]
+      - name: periodicidade
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [mensal, anual]
+
+  - name: setores
+    description: Setores do turismo com o nome de exibição; 'total' agrega todos.
+    columns:
+      - name: setor
+        data_tests: [unique, not_null]

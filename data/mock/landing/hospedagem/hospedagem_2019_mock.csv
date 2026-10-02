@@ -1,0 +1,167 @@
+periodo;cnpj;estabelecimento;leitos;ocupacao_pct
+2019-01;00000001000100;Hotel Ipê (fictício);99;31,9
+2019-01;00000002000100;Pousada Sapucaí (fictício);34;40,0
+2019-01;00000003000100;Hostel Serra Azul (fictício);16;44,4
+2019-01;00000004000100;Pousada Vale (fictício);24;50,0
+2019-01;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;45,8
+2019-01;00000006000100;Pousada Jacarandá (fictício);39;40,7
+2019-01;00000007000100;Hotel Araucária (fictício);73;42,0
+2019-01;00000009000100;Hostel Colina (fictício);39;51,4
+2019-01;00000010000100;Pousada Estação (fictício);13;42,8
+2019-01;00000011000100;Hotel Fazenda Primavera (fictício);104;45,6
+2019-01;00000012000100;Pousada Horizonte (fictício);40;44,3
+2019-01;00000013000100;Hotel Sabiá (fictício);78;41,4
+2019-01;00000014000100;Pousada Quaresmeira (fictício);36;35,1
+2019-01;00000015000100;Hostel Pinheiros (fictício);40;38,2
+2019-02;00000001000100;Hotel Ipê (fictício);99;40,1
+2019-02;00000002000100;Pousada Sapucaí (fictício);34;59,9
+2019-02;00000003000100;Hostel Serra Azul (fictício);16;46,5
+2019-02;00000004000100;Pousada Vale (fictício);24;64,4
+2019-02;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;57,0
+2019-02;00000006000100;Pousada Jacarandá (fictício);39;44,0
+2019-02;00000007000100;Hotel Araucária (fictício);73;52,2
+2019-02;00000008000100;Pousada Cachoeira (fictício);37;59,9
+2019-02;00000009000100;Hostel Colina (fictício);39;48,5
+2019-02;00000010000100;Pousada Estação (fictício);13;51,3
+2019-02;00000012000100;Pousada Horizonte (fictício);40;52,6
+2019-02;00000013000100;Hotel Sabiá (fictício);78;48,0
+2019-02;00000014000100;Pousada Quaresmeira (fictício);36;49,7
+2019-02;00000015000100;Hostel Pinheiros (fictício);40;50,3
+2019-03;00000001000100;Hotel Ipê (fictício);99;50,0
+2019-03;00000002000100;Pousada Sapucaí (fictício);34;57,8
+2019-03;00000003000100;Hostel Serra Azul (fictício);16;48,3
+2019-03;00000004000100;Pousada Vale (fictício);24;57,1
+2019-03;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;62,4
+2019-03;00000007000100;Hotel Araucária (fictício);73;49,5
+2019-03;00000008000100;Pousada Cachoeira (fictício);37;70,8
+2019-03;00000009000100;Hostel Colina (fictício);39;58,6
+2019-03;00000010000100;Pousada Estação (fictício);13;46,6
+2019-03;00000012000100;Pousada Horizonte (fictício);40;52,9
+2019-03;00000013000100;Hotel Sabiá (fictício);78;48,5
+2019-03;00000014000100;Pousada Quaresmeira (fictício);36;46,8
+2019-03;00000015000100;Hostel Pinheiros (fictício);40;56,0
+2019-04;00000001000100;Hotel Ipê (fictício);99;44,1
+2019-04;00000002000100;Pousada Sapucaí (fictício);34;53,6
+2019-04;00000004000100;Pousada Vale (fictício);24;59,8
+2019-04;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;52,1
+2019-04;00000006000100;Pousada Jacarandá (fictício);39;49,0
+2019-04;00000007000100;Hotel Araucária (fictício);73;55,6
+2019-04;00000008000100;Pousada Cachoeira (fictício);37;61,7
+2019-04;00000009000100;Hostel Colina (fictício);39;59,3
+2019-04;00000010000100;Pousada Estação (fictício);13;52,0
+2019-04;00000011000100;Hotel Fazenda Primavera (fictício);104;51,5
+2019-04;00000012000100;Pousada Horizonte (fictício);40;47,6
+2019-04;00000013000100;Hotel Sabiá (fictício);78;49,7
+2019-04;00000014000100;Pousada Quaresmeira (fictício);36;51,8
+2019-04;00000015000100;Hostel Pinheiros (fictício);40;53,3
+2019-05;00000003000100;Hostel Serra Azul (fictício);16;51,8
+2019-05;00000004000100;Pousada Vale (fictício);24;64,9
+2019-05;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;65,8
+2019-05;00000006000100;Pousada Jacarandá (fictício);39;58,5
+2019-05;00000007000100;Hotel Araucária (fictício);73;56,7
+2019-05;00000008000100;Pousada Cachoeira (fictício);37;67,4
+2019-05;00000009000100;Hostel Colina (fictício);39;53,0
+2019-05;00000010000100;Pousada Estação (fictício);13;49,8
+2019-05;00000011000100;Hotel Fazenda Primavera (fictício);104;51,3
+2019-05;00000012000100;Pousada Horizonte (fictício);40;57,5
+2019-05;00000013000100;Hotel Sabiá (fictício);78;48,4
+2019-05;00000014000100;Pousada Quaresmeira (fictício);36;49,6
+2019-05;00000015000100;Hostel Pinheiros (fictício);40;51,4
+2019-06;00000001000100;Hotel Ipê (fictício);99;51,0
+2019-06;00000002000100;Pousada Sapucaí (fictício);34;59,2
+2019-06;00000003000100;Hostel Serra Azul (fictício);16;52,1
+2019-06;00000004000100;Pousada Vale (fictício);24;62,6
+2019-06;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;62,7
+2019-06;00000006000100;Pousada Jacarandá (fictício);39;48,3
+2019-06;00000007000100;Hotel Araucária (fictício);73;52,2
+2019-06;00000008000100;Pousada Cachoeira (fictício);37;54,3
+2019-06;00000009000100;Hostel Colina (fictício);39;59,8
+2019-06;00000010000100;Pousada Estação (fictício);13;53,0
+2019-06;00000011000100;Hotel Fazenda Primavera (fictício);104;54,5
+2019-06;00000012000100;Pousada Horizonte (fictício);40;61,7
+2019-06;00000013000100;Hotel Sabiá (fictício);78;51,0
+2019-06;00000014000100;Pousada Quaresmeira (fictício);36;54,2
+2019-06;00000015000100;Hostel Pinheiros (fictício);40;54,4
+2019-07;00000002000100;Pousada Sapucaí (fictício);34;60,9
+2019-07;00000003000100;Hostel Serra Azul (fictício);16;57,1
+2019-07;00000004000100;Pousada Vale (fictício);24;59,1
+2019-07;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;65,6
+2019-07;00000006000100;Pousada Jacarandá (fictício);39;54,8
+2019-07;00000007000100;Hotel Araucária (fictício);73;59,1
+2019-07;00000008000100;Pousada Cachoeira (fictício);37;66,6
+2019-07;00000009000100;Hostel Colina (fictício);39;60,0
+2019-07;00000010000100;Pousada Estação (fictício);13;51,4
+2019-07;00000011000100;Hotel Fazenda Primavera (fictício);104;55,2
+2019-07;00000012000100;Pousada Horizonte (fictício);40;67,2
+2019-07;00000013000100;Hotel Sabiá (fictício);78;51,3
+2019-07;00000014000100;Pousada Quaresmeira (fictício);36;55,9
+2019-07;00000015000100;Hostel Pinheiros (fictício);40;56,5
+2019-08;00000001000100;Hotel Ipê (fictício);99;57,7
+2019-08;00000002000100;Pousada Sapucaí (fictício);34;71,9
+2019-08;00000003000100;Hostel Serra Azul (fictício);16;60,5
+2019-08;00000004000100;Pousada Vale (fictício);24;72,7
+2019-08;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;62,3
+2019-08;00000006000100;Pousada Jacarandá (fictício);39;63,4
+2019-08;00000008000100;Pousada Cachoeira (fictício);37;73,4
+2019-08;00000009000100;Hostel Colina (fictício);39;75,1
+2019-08;00000010000100;Pousada Estação (fictício);13;62,8
+2019-08;00000011000100;Hotel Fazenda Primavera (fictício);104;69,9
+2019-08;00000012000100;Pousada Horizonte (fictício);40;65,6
+2019-08;00000013000100;Hotel Sabiá (fictício);78;64,2
+2019-08;00000014000100;Pousada Quaresmeira (fictício);36;59,0
+2019-08;00000015000100;Hostel Pinheiros (fictício);40;63,8
+2019-09;00000001000100;Hotel Ipê (fictício);99;41,0
+2019-09;00000002000100;Pousada Sapucaí (fictício);34;50,1
+2019-09;00000003000100;Hostel Serra Azul (fictício);16;48,3
+2019-09;00000004000100;Pousada Vale (fictício);24;64,1
+2019-09;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;64,0
+2019-09;00000006000100;Pousada Jacarandá (fictício);39;58,0
+2019-09;00000007000100;Hotel Araucária (fictício);73;62,6
+2019-09;00000008000100;Pousada Cachoeira (fictício);37;61,0
+2019-09;00000010000100;Pousada Estação (fictício);13;48,3
+2019-09;00000011000100;Hotel Fazenda Primavera (fictício);104;53,7
+2019-09;00000012000100;Pousada Horizonte (fictício);40;53,2
+2019-09;00000014000100;Pousada Quaresmeira (fictício);36;49,7
+2019-09;00000015000100;Hostel Pinheiros (fictício);40;43,9
+2019-10;00000001000100;Hotel Ipê (fictício);99;52,9
+2019-10;00000002000100;Pousada Sapucaí (fictício);34;65,7
+2019-10;00000003000100;Hostel Serra Azul (fictício);16;60,7
+2019-10;00000004000100;Pousada Vale (fictício);24;72,1
+2019-10;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;71,1
+2019-10;00000006000100;Pousada Jacarandá (fictício);39;67,8
+2019-10;00000007000100;Hotel Araucária (fictício);73;58,0
+2019-10;00000008000100;Pousada Cachoeira (fictício);37;72,4
+2019-10;00000009000100;Hostel Colina (fictício);39;60,5
+2019-10;00000010000100;Pousada Estação (fictício);13;54,3
+2019-10;00000011000100;Hotel Fazenda Primavera (fictício);104;66,1
+2019-10;00000012000100;Pousada Horizonte (fictício);40;59,8
+2019-10;00000013000100;Hotel Sabiá (fictício);78;59,0
+2019-10;00000014000100;Pousada Quaresmeira (fictício);36;60,4
+2019-10;00000015000100;Hostel Pinheiros (fictício);40;61,8
+2019-11;00000001000100;Hotel Ipê (fictício);99;48,1
+2019-11;00000002000100;Pousada Sapucaí (fictício);34;58,1
+2019-11;00000003000100;Hostel Serra Azul (fictício);16;48,7
+2019-11;00000004000100;Pousada Vale (fictício);24;55,6
+2019-11;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;56,2
+2019-11;00000006000100;Pousada Jacarandá (fictício);39;55,7
+2019-11;00000007000100;Hotel Araucária (fictício);73;56,4
+2019-11;00000008000100;Pousada Cachoeira (fictício);37;64,2
+2019-11;00000009000100;Hostel Colina (fictício);39;58,4
+2019-11;00000010000100;Pousada Estação (fictício);13;55,5
+2019-11;00000011000100;Hotel Fazenda Primavera (fictício);104;60,7
+2019-11;00000012000100;Pousada Horizonte (fictício);40;49,7
+2019-11;00000013000100;Hotel Sabiá (fictício);78;46,4
+2019-11;00000014000100;Pousada Quaresmeira (fictício);36;46,9
+2019-11;00000015000100;Hostel Pinheiros (fictício);40;47,4
+2019-12;00000001000100;Hotel Ipê (fictício);99;33,4
+2019-12;00000002000100;Pousada Sapucaí (fictício);34;49,6
+2019-12;00000004000100;Pousada Vale (fictício);24;51,4
+2019-12;00000005000100;Hotel Fazenda Mantiqueira (fictício);96;45,1
+2019-12;00000008000100;Pousada Cachoeira (fictício);37;54,1
+2019-12;00000009000100;Hostel Colina (fictício);39;51,5
+2019-12;00000010000100;Pousada Estação (fictício);13;39,9
+2019-12;00000011000100;Hotel Fazenda Primavera (fictício);104;46,0
+2019-12;00000012000100;Pousada Horizonte (fictício);40;40,2
+2019-12;00000013000100;Hotel Sabiá (fictício);78;36,0
+2019-12;00000014000100;Pousada Quaresmeira (fictício);36;42,4
+2019-12;00000015000100;Hostel Pinheiros (fictício);40;47,9

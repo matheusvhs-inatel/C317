@@ -250,11 +250,11 @@ O OpenAPI gerado pelo FastAPI **é** o contrato entre a dupla de front e a de ba
 | 1 | Planning | Escopo (5 essenciais + 3 desejáveis), papéis dos 4–5 alunos, riscos, cronograma |
 | 2 | Analysis | SRS, casos de uso, personas dos 4 públicos, catálogo de indicadores, requisitos não-funcionais |
 | 3 | Design | **Esta arquitetura**: C4, modelo dimensional, ER do OLTP, contrato OpenAPI, wireframes, ADRs |
-| 4 | Implementação 1 | Pipeline bronze→silver→gold com dados reais dos relatórios do OT + API de leitura + serving |
+| 4 | Implementação 1 | Pipeline bronze→silver→gold com dados simulados (sem acesso aos dados reais do OT) + API de leitura + serving |
 | 5 | Implementação 2 | Front público: dashboard, filtros, relatórios em PDF |
 | 6 | Implementação 3 | Painel admin: upload, validação, publicação, auditoria (+ fase 2 se couber) |
 | 7 | Tests & Integration | pytest na API, dbt tests, Playwright E2E, teste de carga |
-| 8 | Maintenance | Runbook, plano de evolução, handoff para a SMCELT |
+| 8 | Maintenance | Runbook e plano de evolução (a infraestrutura permanece nas contas da equipe) |
 
 **Divisão sugerida** (paralelismo desde o M4 graças ao contrato congelado no M3):
 dados/dbt · back-end/API · front-end · UX + identidade visual (gradiente
@@ -266,7 +266,7 @@ dados/dbt · back-end/API · front-end · UX + identidade visual (gradiente
 
 | Risco | Mitigação |
 |---|---|
-| Dados históricos do OT existem só em PDF | M2 inclui digitalização dos relatórios publicados para uma série inicial real |
+| Sem acesso aos dados históricos reais do OT | Série simulada e determinística no layout oficial (`data/mock/`), com a fonte de cada indicador declarando "dados simulados"; dados reais entram depois pela mesma landing, sem mudar código |
 | Escopo da fase 2 estourar o semestre | Itens 6–8 são explicitamente opcionais no SRS; só entram após os 5 essenciais |
 | Grupo travar esperando decisão de front | Contrato OpenAPI fechado no M3 desbloqueia back e dados imediatamente |
 | Free tier de hospedagem hibernar a API | Health check periódico; o Postgres é o estado, o container é descartável |

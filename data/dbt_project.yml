@@ -24,5 +24,10 @@ models:
       +materialized: table
     silver:
       +schema: silver
+      +materialized: table
+      validacao:
+        # Views: só servem para o silver e a quarentena lerem a mesma validação.
+        +materialized: view
     gold:
       +schema: gold
+      +materialized: table
