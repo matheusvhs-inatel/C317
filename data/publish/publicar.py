@@ -20,6 +20,7 @@ Precisa de DATABASE_URL. Nunca imprime a URL: erros do driver saem só com o tip
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -57,7 +58,9 @@ def exportar_quarentena(caminho_duckdb: Path, destino: Path) -> int:
 def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> bool:
     """Substitui o conteúdo de serving numa transação. Devolve False se nada mudou."""
     # psycopg: o bloco `with` faz commit no fim e rollback em qualquer exceção.
-    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+    # Mesmos parâmetros do scripts/check_infra.py e da API: o pooler do Supabase exige TLS, e um
+    # timeout evita que o job fique preso numa conexão que não completa.
+    with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as conn, conn.cursor() as cur:
         cur.execute("SELECT checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
         atual = cur.fetchone()
         if atual and atual[0] == versao[3] and not forcar:
@@ -104,13 +107,27 @@ def main() -> None:
         print(f"Nada a publicar: checksum igual ao da versão em serving ({versao[3][:8]})")
 
 
+def mascarar(mensagem: str) -> str:
+    """Remove host, IP e usuário de uma mensagem do driver, mantendo o motivo da falha.
+
+    Os logs do Actions deste repositório são públicos; sem o motivo, porém, uma falha de
+    conexão vira só "OperationalError" e não dá para diagnosticar."""
+    mensagem = re.sub(r'"[^"]*"', '"<oculto>"', mensagem)                      # host e usuário entre aspas
+    mensagem = re.sub(r"\(([0-9a-fA-F:.]+)\)", "(<ip>)", mensagem)            # (1.2.3.4) ou (::1)
+    mensagem = re.sub(r"\b[\w.-]+\.supabase\.(co|com)\b", "<host>", mensagem)
+    mensagem = re.sub(r"\bpostgres\.[a-z0-9]+\b", "<usuario>", mensagem)
+    return " | ".join(linha.strip() for linha in mensagem.splitlines() if linha.strip())[:400]
+
+
 if __name__ == "__main__":
     try:
         main()
     except Exception as erro:
-        # Mensagens do psycopg podem incluir host e usuário do banco; fora RuntimeError, só o tipo.
-        motivo = str(erro) if isinstance(erro, RuntimeError) else type(erro).__name__
-        if isinstance(erro, psycopg.Error) and getattr(erro, "diag", None) and erro.diag.message_primary:
-            motivo = f"{type(erro).__name__}: {erro.diag.message_primary}"  # sem host/usuário
+        if isinstance(erro, RuntimeError):
+            motivo = str(erro)
+        elif isinstance(erro, psycopg.Error):
+            motivo = f"{type(erro).__name__}: {mascarar(str(erro))}"
+        else:
+            motivo = type(erro).__name__
         print(f"ERRO na publicação (serving não foi alterado): {motivo}", file=sys.stderr)
         sys.exit(1)
