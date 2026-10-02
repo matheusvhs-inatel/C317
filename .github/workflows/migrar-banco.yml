@@ -1,0 +1,62 @@
+name: Migrar banco
+
+# Aplica as migrações Alembic (apps/api/migrations) no Postgres do time, usando o DATABASE_URL
+# dos secrets — ninguém precisa do .env para isso, e cada aplicação fica registrada no Actions.
+# Só roda à mão. "verificar" mostra a versão atual sem alterar nada; "aplicar" roda o upgrade.
+#
+# Os logs deste repositório são públicos: mensagens do driver podem conter host e usuário do
+# banco, então a saída de erro é filtrada e só o tipo do erro aparece.
+
+on:
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: 'verificar = só mostra a versão; aplicar = alembic upgrade head'
+        type: choice
+        options: [verificar, aplicar]
+        default: verificar
+
+run-name: Migrar banco · ${{ inputs.acao }}
+
+# Mesmo grupo do pipeline: migração e publicação nunca rodam ao mesmo tempo no mesmo banco.
+concurrency:
+  group: pipeline-publicacao
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrar:
+    name: alembic ${{ inputs.acao }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/api/requirements.txt
+
+      - name: Instalar dependências da API
+        run: python -m pip install -r requirements.txt
+
+      - name: Versão atual do banco
+        run: |
+          versao=$(alembic current 2> erro.log) || { echo "Falhou: $(grep -oE '[A-Za-z_.]+(Error|Exception)' erro.log | tail -1)"; exit 1; }
+          echo "Versão atual: ${versao:-nenhuma (o banco nunca foi migrado)}"
+
+      - name: Aplicar migrações
+        if: inputs.acao == 'aplicar'
+        run: |
+          alembic upgrade head 2> erro.log || { echo "Falhou: $(grep -oE '[A-Za-z_.]+(Error|Exception)' erro.log | tail -1)"; exit 1; }
+          grep -E "Running upgrade" erro.log || echo "Nenhuma migração pendente."
+          echo "Versão após o upgrade:"
+          alembic current 2>/dev/null
