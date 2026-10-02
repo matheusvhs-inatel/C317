@@ -49,6 +49,25 @@ def _storage(metodo: str, url: str, chave: str, corpo: dict | None = None) -> by
         raise RuntimeError(f"Storage respondeu HTTP {erro.code}") from None
 
 
+PAGINA = 1000
+
+
+def _listar(base: str, bucket: str, chave: str, pasta: str) -> list[dict]:
+    """Lista a pasta inteira. O Storage devolve no máximo `limit` itens por chamada, então
+    segue pedindo páginas até vir uma incompleta — sem isso, uma pasta com mais de 1000
+    arquivos perderia o excedente sem aviso, e a landing é remontada do zero a cada run."""
+    itens, offset = [], 0
+    while True:
+        pagina = json.loads(_storage(
+            "POST", f"{base}/storage/v1/object/list/{bucket}", chave,
+            {"prefix": pasta, "limit": PAGINA, "offset": offset, "sortBy": {"column": "name", "order": "asc"}},
+        ))
+        itens.extend(pagina)
+        if len(pagina) < PAGINA:
+            return itens
+        offset += PAGINA
+
+
 def baixar_uploads(destino: Path) -> int:
     base = os.environ.get("SUPABASE_URL", "").rstrip("/")
     if not base:
@@ -63,12 +82,8 @@ def baixar_uploads(destino: Path) -> int:
     total = 0
     for tipo in TIPOS:
         pasta = f"{prefixo}/{tipo}"
-        itens = json.loads(_storage(
-            "POST", f"{base}/storage/v1/object/list/{bucket}", chave,
-            {"prefix": pasta, "limit": 1000, "offset": 0, "sortBy": {"column": "name", "order": "asc"}},
-        ))
         # Entradas sem id são subpastas; só arquivos .csv entram na landing.
-        for item in (i for i in itens if i.get("id") and i["name"].endswith(".csv")):
+        for item in (i for i in _listar(base, bucket, chave, pasta) if i.get("id") and i["name"].endswith(".csv")):
             caminho = quote(f"{pasta}/{item['name']}", safe="/")
             conteudo = _storage("GET", f"{base}/storage/v1/object/{bucket}/{caminho}", chave)
             (destino / tipo).mkdir(parents=True, exist_ok=True)
