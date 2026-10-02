@@ -7,6 +7,12 @@ name: Spike Delta no Supabase Storage
 on:
   workflow_dispatch:
 
+# O delta-rs grava sem lock nesse storage (AWS_S3_ALLOW_UNSAFE_RENAME): dois runs ao mesmo tempo
+# no mesmo destino poderiam corromper o log. Um de cada vez.
+concurrency:
+  group: spike-delta
+  cancel-in-progress: false
+
 permissions:
   contents: read
 

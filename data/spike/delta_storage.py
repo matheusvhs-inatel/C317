@@ -86,18 +86,22 @@ def main() -> int:
     eh_visitantes = pc.equal(v0["indicador_id"], "visitantes")
     v1 = v0.set_column(3, "valor", pc.if_else(eh_visitantes, pc.multiply(v0["valor"], 1.01), v0["valor"]))
 
+    # O destino pode já ter versões de execuções anteriores (overwrite no Delta guarda o
+    # histórico), então as checagens usam as versões criadas nesta execução, não 0 e 1.
     write_deltalake(args.destino, v0, mode="overwrite", partition_by=["indicador_id"], storage_options=opcoes)
+    versao_v0 = DeltaTable(args.destino, storage_options=opcoes).version()
     write_deltalake(args.destino, v1, mode="overwrite", partition_by=["indicador_id"], storage_options=opcoes)
 
     tabela = DeltaTable(args.destino, storage_options=opcoes)
     atual = tabela.to_pyarrow_table()
-    anterior = DeltaTable(args.destino, version=0, storage_options=opcoes).to_pyarrow_table()
+    anterior = DeltaTable(args.destino, version=versao_v0, storage_options=opcoes).to_pyarrow_table()
     lido_duckdb = ler_com_duckdb(args.destino)
 
     checagens = [
-        ("delta-rs gravou 2 versões", tabela.version() == 1, f"versão atual = {tabela.version()}"),
+        ("delta-rs gravou 2 versões nesta execução", tabela.version() == versao_v0 + 1,
+         f"versões {versao_v0} e {tabela.version()}"),
         ("versão atual = 2ª publicação", assinatura(atual) == assinatura(v1), f"{atual.num_rows} linhas"),
-        ("time travel: versão 0 = 1ª publicação", assinatura(anterior) == assinatura(v0), f"{anterior.num_rows} linhas"),
+        (f"time travel: versão {versao_v0} = 1ª publicação", assinatura(anterior) == assinatura(v0), f"{anterior.num_rows} linhas"),
         ("DuckDB lê o mesmo conteúdo", assinatura(lido_duckdb) == assinatura(v1), f"{lido_duckdb.num_rows} linhas"),
     ]
     print(f"Destino: {'S3 (' + args.destino + ')' if s3 else args.destino}")
