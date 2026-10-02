@@ -44,4 +44,5 @@ jobs:
         working-directory: data
         env:
           DBT_PROFILES_DIR: .
-        run: dbt build --vars '{"landing_path": "fixtures/landing"}'
+        run: |
+          dbt build --vars '{"landing_path": "fixtures/landing"}'
