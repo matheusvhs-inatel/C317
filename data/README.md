@@ -31,6 +31,26 @@ export DBT_PROFILES_DIR=.          # o profiles.yml fica no próprio projeto (se
 O banco DuckDB é gerado em `target/observatorio.duckdb` (fora do git) e pode ser recriado a
 qualquer momento — a fonte da verdade são os arquivos da landing.
 
+## Publicação (pipeline completo)
+
+O workflow `.github/workflows/pipeline.yml` roda a cada 6 horas e sob demanda (*Actions →
+Pipeline de dados → Run workflow*):
+
+1. `publish/montar_landing.py` — monta `landing/` com os dados simulados (`mock/landing`) e os
+   uploads do bucket (`landing/<tipo>/`); sem `SUPABASE_URL`, usa só os simulados.
+2. `dbt build` — se algum teste falhar, para aqui e nada é publicado.
+3. `publish/publicar.py` — copia as `pub_*` para `serving.*` numa única transação (ADR-003);
+   recusa série vazia e não republica se o checksum não mudou.
+4. A quarentena (`target/quarentena.csv`) e o `run_results.json` ficam anexados ao run.
+
+Localmente, com um Postgres que já tenha as migrações da API aplicadas:
+
+```bash
+python3 publish/montar_landing.py --destino landing
+DBT_PROFILES_DIR=. .venv/bin/dbt build --vars '{landing_path: landing}'
+DATABASE_URL=postgresql://... .venv/bin/python publish/publicar.py --duckdb target/observatorio.duckdb
+```
+
 ## Landing
 
 Uma subpasta por tipo de dado, com os mesmos nomes de `app.upload.tipo_dado`:
