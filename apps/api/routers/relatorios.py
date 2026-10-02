@@ -1,4 +1,5 @@
 import logging
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import RedirectResponse
@@ -13,13 +14,17 @@ router = APIRouter(prefix="/relatorios", tags=["relatorios"])
 
 
 @router.get("", response_model=list[Relatorio])
-def listar(ano: int | None = None, tag: str | None = None, db: Session = Depends(get_db)):
+def listar(
+    db: Annotated[Session, Depends(get_db)],
+    ano: int | None = None,
+    tag: str | None = None,
+):
     """Lista os relatórios publicados, com filtro opcional por ano e por tag."""
     return relatorios.listar(db, ano, tag)
 
 
 @router.get("/{relatorio_id}/download", response_class=RedirectResponse, status_code=307)
-def download(relatorio_id: int, db: Session = Depends(get_db)):
+def download(relatorio_id: int, db: Annotated[Session, Depends(get_db)]):
     """Redireciona para um link temporário do PDF no storage, que continua privado."""
     caminho = relatorios.caminho_pdf(db, relatorio_id)
     if caminho is None:
