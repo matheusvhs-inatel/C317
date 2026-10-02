@@ -1,0 +1,22 @@
+version: 2
+
+seeds:
+  - name: cnae_setor
+    description: >
+      Classifica CNAE (2.0) em setores do turismo pelo prefixo mais longo que casar, com base nas
+      Atividades Características do Turismo (ACT) do IBGE. CNAE sem prefixo aqui fica fora do
+      turismo (setor NULL no silver). Revisar com a SMCELT se algum setor local faltar.
+    config:
+      column_types:
+        cnae_prefixo: varchar
+        setor: varchar
+        descricao: varchar
+    columns:
+      - name: cnae_prefixo
+        data_tests: [unique, not_null]
+      - name: setor
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [hospedagem, alimentacao, transporte, agencias_viagem, eventos, cultura_lazer]
