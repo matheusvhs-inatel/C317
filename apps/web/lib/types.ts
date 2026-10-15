@@ -36,3 +36,12 @@ export type Atualizacao = {
   versao: string;
   gerado_em: string;
 };
+
+export type Relatorio = {
+  id: number;
+  numero: number;
+  ano: number;
+  titulo: string;
+  resumo: string | null;
+  tags: string[];
+};
