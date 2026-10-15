@@ -33,9 +33,10 @@ app/                  rotas (App Router)
   manifest.ts         manifest do PWA
   page.tsx            Painel (UC01 — issue #20)
   series/ relatorios/ metodologia/ sobre/ offline/
-components/           Header, Footer, NavLinks (top e bottom nav), PageHeading
+components/           Header, Footer, NavLinks (top e bottom nav), PageHeading, ExportarDados
 lib/api.ts            cliente da API (NEXT_PUBLIC_API_URL + /api/v1)
 lib/nav.ts            itens de navegação
+lib/exportar.ts       geração dos arquivos CSV/JSON de um gráfico (UC03)
 public/sw.js          service worker
 public/icons/         ícones do PWA (192, 512, maskable e apple-touch)
 ```

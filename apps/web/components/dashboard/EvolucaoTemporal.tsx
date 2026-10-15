@@ -5,6 +5,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Too
 import { formatarDataPublicacao, formatarNumero, formatarNumeroCompacto, formatarPeriodo, rotuloSetor } from "@/lib/format";
 import type { Atualizacao, Indicador, PontoSerie } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
+import { ExportarDados } from "@/components/ExportarDados";
 import { Carregando, Erro, Vazio } from "./Estados";
 
 const JANELAS = [
@@ -104,6 +105,20 @@ export function EvolucaoTemporal({
           </select>
         </label>
       </div>
+
+      {estado.status === "ok" && dados.length > 0 && (
+        <div className="mt-3">
+          <ExportarDados
+            dados={{
+              indicador: { id: ind.indicador_id, nome: ind.nome, unidade: ind.unidade, periodicidade: ind.periodicidade },
+              filtros: { setor, periodo: JANELAS.find((j) => j.valor === janela)?.rotulo ?? "Todo o período" },
+              fonte,
+              atualizadoEm: atualizadoEm ?? null,
+              pontos: dados.map((d) => ({ periodo: d.periodo, valor: d.valor })),
+            }}
+          />
+        </div>
+      )}
 
       <div className="mt-4">
         {estado.status === "carregando" ? (
