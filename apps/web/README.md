@@ -34,6 +34,8 @@ app/                  rotas (App Router)
   page.tsx            Painel (UC01 — issue #20)
   series/ relatorios/ metodologia/ sobre/ offline/
 components/           Header, Footer, NavLinks (top e bottom nav), PageHeading, ExportarDados
+components/GraficoSerie.tsx  gráfico + tabela de uma série e rodapé de fonte/atualização (painel e séries)
+components/series/    consulta de séries com filtros na URL (UC02 — issue #21)
 lib/api.ts            cliente da API (NEXT_PUBLIC_API_URL + /api/v1)
 lib/nav.ts            itens de navegação
 lib/exportar.ts       geração dos arquivos CSV/JSON de um gráfico (UC03)
