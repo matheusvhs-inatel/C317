@@ -28,19 +28,6 @@ custo recorrente nem impedimento de licença. **Databricks foi avaliado e descar
 não-comercial não sustenta uma plataforma que a SMCELT opera continuamente (o porquê completo está
 no ADR-001, em `docs/arquitetura.md` §1; não reabrir essa decisão sem ler).
 
-## Estrutura do repositório
-
-```
-apps/web/          front-end Next.js PWA (ADR-002; contrato da API já congelado)
-apps/api/          FastAPI — routers/ services/ models/ migrations/
-data/              projeto dbt-duckdb: models/bronze|silver|gold, tests/, macros/
-data/publish/      publisher: materialização gold → Postgres serving
-docs/              arquitetura.md · casos-de-uso.md · modelo-dados.md · agentes.md
-docs/diagramas/    .drawio + exportações .drawio.png + gerar_diagramas.py
-docs/milestones/   enunciados e entregas dos milestones
-.github/workflows/ ci.yml · pipeline.yml
-```
-
 ## Documentos que valem ler antes de propor mudança
 
 | Documento | Quando consultar |
@@ -77,10 +64,5 @@ python3 docs/diagramas/gerar_diagramas.py     # regenera o .drawio de casos de u
 
 ## Ao trabalhar neste repositório
 
-- Diagramas seguem a identidade visual do projeto (gradiente `#0A4AAD → #6C5CE0 → #C750D6`,
-  cartões brancos com barra de acento, Helvetica). Há uma skill de projeto em
-  `.claude/skills/diagramas-c317/` com as regras e o fluxo de exportação.
-- Exportar diagrama sempre como `.drawio.png` com XML embutido (`-e`): o PNG continua editável e
-  vira anexo direto do relatório de milestone.
-- Não commitar `.venv/`, `node_modules/`, `.DS_Store` nem `.claude/settings.local.json` — todos já
-  estão no `.gitignore`.
+- Diagramas: usar a skill `.claude/skills/diagramas-c317/` (identidade visual + exportação
+  `.drawio.png` com `-e`).
