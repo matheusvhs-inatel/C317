@@ -32,6 +32,8 @@
 html {
   background: var(--color-surface);
   color: var(--color-on-surface);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-block: 1rem calc(5rem + env(safe-area-inset-bottom, 0px));
 }
 
 body {
@@ -41,7 +43,9 @@ body {
 }
 
 .bg-brand-gradient {
-  background-image: var(--gradient-brand);
+  /* O magenta original dá só 3,79:1 com branco. A camada escura mantém a identidade
+     e garante contraste AA para os textos pequenos em toda a faixa. */
+  background-image: linear-gradient(#0004, #0004), var(--gradient-brand);
 }
 
 .text-brand-gradient {
@@ -59,9 +63,33 @@ body {
   border-radius: 6px;
 }
 
+main {
+  overflow-wrap: anywhere;
+}
+
+/* Rolagem por foco não pode esconder controles atrás da navegação inferior. */
+button, a, select, input, textarea, summary {
+  scroll-margin-block: 1rem calc(5rem + env(safe-area-inset-bottom, 0px));
+  touch-action: manipulation;
+}
+
+select, input, textarea {
+  min-width: 0;
+  border-color: var(--color-outline);
+}
+
+@media (pointer: coarse) {
+  select, input, textarea {
+    /* Evita o zoom automático de inputs no Safari, mantendo o zoom do usuário. */
+    font-size: 1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  .animate-pulse {
+    animation: none;
+  }
+  .transition-colors {
+    transition: none;
   }
 }

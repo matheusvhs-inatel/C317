@@ -21,7 +21,7 @@ export function TopNav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Principal" className="hidden md:block">
-      <ul className="flex gap-1 rounded-xl bg-white/15 p-1">
+      <ul className="flex gap-1 rounded-xl bg-white p-1">
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
           return (
@@ -30,7 +30,7 @@ export function TopNav() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-11 items-center rounded-lg px-4 text-sm font-semibold transition-colors ${
-                  active ? "bg-white/25 text-white" : "text-white/90 hover:bg-white/15"
+                  active ? "bg-primary text-white" : "text-primary hover:bg-surface-container"
                 }`}
               >
                 {item.label}
