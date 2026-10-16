@@ -19,6 +19,41 @@ histórico se perde entre mudanças de gestão.
 - Painel administrativo para a SMCELT atualizar e publicar novos dados
 - *(fase 2)* Coleta autônoma pelos estabelecimentos, painel Cadastur/FNRH e Inventário Turístico
 
+## No ar
+
+| Serviço | URL | Hospedagem |
+|---|---|---|
+| Portal (front) | _a preencher após o primeiro deploy_ | Vercel (Hobby) — `apps/web` |
+| API (`/docs`, `/health`) | _a preencher após o primeiro deploy_ | Render (free, Docker) — `apps/api` |
+
+Os dois publicam sozinhos a cada merge na `main`. O workflow
+[`Health check`](.github/workflows/health-check.yml) chama a API a cada 10 min para o free tier do
+Render não hibernar e falha (com e-mail do GitHub) se a API, o banco ou o front saírem do ar.
+
+<details>
+<summary>Como o deploy foi configurado (refazer do zero)</summary>
+
+**API (Render).** Em dashboard.render.com → New → Blueprint → este repositório. O
+[`render.yaml`](render.yaml) cria o serviço e pede os valores secretos:
+
+- `DATABASE_URL`: a mesma URL do pooler do Supabase usada no secret do GitHub;
+- `CORS_ORIGINS`: JSON com a URL de produção do front, ex. `["https://<projeto>.vercel.app"]`;
+- `CORS_ORIGIN_REGEX` (opcional): libera os previews da Vercel, ex.
+  `^https://<projeto>-[a-z0-9-]+\.vercel\.app$`;
+- `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: download dos PDFs de relatórios.
+
+**Front (Vercel).** Add New → Project → este repositório, **Root Directory** `apps/web`, e a
+variável `NEXT_PUBLIC_API_URL` com a URL da API (Production e Preview). Sem ela o build falha de
+propósito. Cada PR ganha um preview.
+
+**Health check.** Em Settings → Secrets and variables → Actions → Variables, criar `API_URL` e
+`FRONT_URL`. Enquanto `API_URL` não existir, o workflow é pulado.
+
+O free tier do Render dá 750 h/mês por workspace: um serviço sempre acordado consome cerca de
+744 h, então não crie um segundo serviço free na mesma conta.
+
+</details>
+
 ## Documentação
 
 | Documento | Conteúdo |

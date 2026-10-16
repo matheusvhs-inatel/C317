@@ -1,0 +1,48 @@
+name: Health check
+
+# Mantém a API acordada no free tier do Render, que hiberna após 15 min sem tráfego e leva cerca de
+# 1 min para voltar (risco do docs/arquitetura.md §11), e avisa se o site sair do ar: uma execução
+# com falha gera e-mail do GitHub para quem acompanha o repositório.
+#
+# As URLs ficam em variáveis do repositório (Settings → Secrets and variables → Actions → Variables):
+#   API_URL   = https://<servico>.onrender.com
+#   FRONT_URL = https://<projeto>.vercel.app
+# Sem API_URL o job é pulado, para o workflow não falhar antes do primeiro deploy.
+
+on:
+  schedule:
+    # O agendamento do GitHub pode atrasar alguns minutos; 10 min deixa folga até os 15 do Render.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: health-check
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: API e front no ar
+    if: vars.API_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      API_URL: ${{ vars.API_URL }}
+      FRONT_URL: ${{ vars.FRONT_URL }}
+    steps:
+      # As tentativas cobrem o caso de a API estar hibernada e ainda subindo.
+      - name: API responde em /health
+        run: curl -fsS --retry 6 --retry-delay 15 --retry-all-errors --max-time 90 "${API_URL%/}/health"
+
+      # /health não toca o banco de propósito; esta consulta confirma que a API alcança o serving.
+      # 404 = nada publicado ainda, o que também prova a conexão.
+      - name: API consulta o banco (/api/v1/meta/atualizacao)
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "${API_URL%/}/api/v1/meta/atualizacao")
+          echo "HTTP $status"
+          [ "$status" = 200 ] || [ "$status" = 404 ]
+
+      - name: Front responde
+        if: env.FRONT_URL != ''
+        run: curl -fsS -o /dev/null --max-time 60 "$FRONT_URL"
