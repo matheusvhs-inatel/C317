@@ -65,7 +65,7 @@ try {
         await page.screenshot({ path: `${output}/${nome}-${rota === "/" ? "painel" : "relatorios"}.png`, fullPage: true });
       }
       if (nome === "mobile" && rota === "/") {
-        const seletor = page.getByLabel("Indicador", { exact: true });
+        const seletor = page.getByRole("combobox").first();
         await seletor.focus();
         const campo = await seletor.boundingBox();
         const barra = await page.getByRole("navigation", { name: "Principal", exact: true }).boundingBox();
