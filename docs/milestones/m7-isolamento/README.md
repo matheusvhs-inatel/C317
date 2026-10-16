@@ -47,6 +47,11 @@ desabilitar o cron remoto nem conceder acesso a banco de produção para repetir
 Screenshots anexados foram capturados separadamente com Chrome headless após o verificador;
 o script Python verifica HTTP e conteúdo das consultas, não a renderização JavaScript.
 
+Em Docker via VM, execute o checkout em uma pasta compartilhada com a VM para receber os
+artefatos pelo bind mount. Caso contrário, mantenha o container com
+`docker compose -f scripts/isolamento/compose.yml run --name c317-evidencias verificar`
+e copie com `docker cp c317-evidencias:/evidencias/. docs/milestones/m7-isolamento/`.
+
 ## Limites
 
 Comprova a separação dos processos locais e a persistência transacional da última publicação.
