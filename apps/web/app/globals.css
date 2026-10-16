@@ -1,0 +1,67 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Tokens do design system "Observatory Clean Tech" (wireframes em docs/wireframes). */
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-blue: #0a4aad;
+  --color-brand-violet: #6c5ce0;
+  --color-brand-magenta: #c750d6;
+
+  --color-surface: #f7f9ff;
+  --color-surface-low: #edf4ff;
+  --color-surface-container: #e5effd;
+  --color-on-surface: #131c26;
+  --color-on-surface-variant: #434653;
+  --color-outline: #737784;
+  --color-outline-variant: #c3c6d5;
+
+  --color-primary: #003482;
+  --color-primary-container: #0a4aad;
+  --color-secondary: #5746ca;
+  --color-error: #ba1a1a;
+  --color-error-container: #ffdad6;
+}
+
+:root {
+  /* Gradiente da identidade do projeto: #0A4AAD -> #6C5CE0 -> #C750D6 */
+  --gradient-brand: linear-gradient(90deg, #0a4aad 0%, #6c5ce0 55%, #c750d6 100%);
+}
+
+html {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
+}
+
+.bg-brand-gradient {
+  background-image: var(--gradient-brand);
+}
+
+.text-brand-gradient {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Foco visível para navegação por teclado (WCAG AA). */
+:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-primary);
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
