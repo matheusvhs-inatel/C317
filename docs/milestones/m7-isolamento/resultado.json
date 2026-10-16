@@ -1,0 +1,295 @@
+{
+  "data_utc": "2026-10-16T22:09:32.801860+00:00",
+  "ambiente": "Docker local descartável; sem Supabase ou secrets",
+  "cenarios": [
+    "PASS: publicação real de fixtures; API e portal respondem HTTP 200",
+    "PASS: dbt falhou; publisher não executado; portal e todas as consultas mantêm a publicação",
+    "PASS: processo dbt interrompido; versão, valores, fontes e atualização preservados",
+    "PASS: COPY inválido gerou rollback; nenhuma mudança parcial em serving",
+    "PASS: reexecução com checksum igual não republica"
+  ],
+  "antes": {
+    "/health": {
+      "status": "ok"
+    },
+    "/api/v1/indicadores": [
+      {
+        "indicador_id": "empregos_turismo",
+        "nome": "Empregos formais no turismo",
+        "unidade": "vínculos",
+        "descricao": "Vínculos formais de emprego nas atividades características do turismo.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Soma dos vínculos nos CNAE das Atividades Características do Turismo (ACT/IBGE), por setor e no total.",
+        "periodicidade": "anual"
+      },
+      {
+        "indicador_id": "empresas_turismo",
+        "nome": "Empresas do turismo",
+        "unidade": "empresas",
+        "descricao": "Empresas ativas nas atividades características do turismo.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Soma das empresas ativas nos CNAE das Atividades Características do Turismo (ACT/IBGE), por setor e no total.",
+        "periodicidade": "anual"
+      },
+      {
+        "indicador_id": "visitantes",
+        "nome": "Fluxo de visitantes",
+        "unidade": "visitantes",
+        "descricao": "Visitantes registrados no município no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Total de visitantes informado no período.",
+        "periodicidade": "mensal"
+      },
+      {
+        "indicador_id": "leitos",
+        "nome": "Leitos disponíveis",
+        "unidade": "leitos",
+        "descricao": "Total de leitos nos meios de hospedagem que informaram dados no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Soma dos leitos informados pelos estabelecimentos no período.",
+        "periodicidade": "mensal"
+      },
+      {
+        "indicador_id": "meios_hospedagem",
+        "nome": "Meios de hospedagem informantes",
+        "unidade": "estabelecimentos",
+        "descricao": "Quantidade de hotéis e pousadas que informaram dados no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Contagem de CNPJs distintos com dados válidos no período.",
+        "periodicidade": "mensal"
+      },
+      {
+        "indicador_id": "ocupacao_media",
+        "nome": "Taxa de ocupação hoteleira",
+        "unidade": "%",
+        "descricao": "Ocupação média dos meios de hospedagem de Santa Rita do Sapucaí no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Média das taxas de ocupação informadas, ponderada pelo número de leitos de cada estabelecimento.",
+        "periodicidade": "mensal"
+      }
+    ],
+    "/api/v1/series?indicador=visitantes": [
+      {
+        "indicador_id": "visitantes",
+        "periodo": "2025-01-01",
+        "setor": "total",
+        "valor": 4200.0,
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+      },
+      {
+        "indicador_id": "visitantes",
+        "periodo": "2025-02-01",
+        "setor": "total",
+        "valor": 3950.0,
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+      },
+      {
+        "indicador_id": "visitantes",
+        "periodo": "2025-03-01",
+        "setor": "total",
+        "valor": 5100.0,
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+      }
+    ],
+    "/api/v1/dashboard/resumo": [
+      {
+        "indicador_id": "empregos_turismo",
+        "valor_atual": 493.0,
+        "variacao_pct": 3.8,
+        "periodo_ref": "2025-01-01"
+      },
+      {
+        "indicador_id": "empresas_turismo",
+        "valor_atual": 120.0,
+        "variacao_pct": 2.6,
+        "periodo_ref": "2025-01-01"
+      },
+      {
+        "indicador_id": "leitos",
+        "valor_atual": 0.0,
+        "variacao_pct": -100.0,
+        "periodo_ref": "2025-04-01"
+      },
+      {
+        "indicador_id": "meios_hospedagem",
+        "valor_atual": 1.0,
+        "variacao_pct": 0.0,
+        "periodo_ref": "2025-04-01"
+      },
+      {
+        "indicador_id": "ocupacao_media",
+        "valor_atual": 58.0,
+        "variacao_pct": -16.6,
+        "periodo_ref": "2025-03-01"
+      },
+      {
+        "indicador_id": "visitantes",
+        "valor_atual": 5100.0,
+        "variacao_pct": 29.1,
+        "periodo_ref": "2025-03-01"
+      }
+    ],
+    "/api/v1/relatorios": [
+      {
+        "id": 1,
+        "numero": 1,
+        "ano": 2026,
+        "titulo": "Relatório de exemplo",
+        "resumo": "Relatório fictício para desenvolvimento.",
+        "tags": [
+          "exemplo"
+        ]
+      }
+    ],
+    "/api/v1/meta/atualizacao": {
+      "versao": "20261016204013-ae2e7279",
+      "gerado_em": "2026-10-16T20:40:13.377816Z"
+    }
+  },
+  "depois": {
+    "/health": {
+      "status": "ok"
+    },
+    "/api/v1/indicadores": [
+      {
+        "indicador_id": "empregos_turismo",
+        "nome": "Empregos formais no turismo",
+        "unidade": "vínculos",
+        "descricao": "Vínculos formais de emprego nas atividades características do turismo.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Soma dos vínculos nos CNAE das Atividades Características do Turismo (ACT/IBGE), por setor e no total.",
+        "periodicidade": "anual"
+      },
+      {
+        "indicador_id": "empresas_turismo",
+        "nome": "Empresas do turismo",
+        "unidade": "empresas",
+        "descricao": "Empresas ativas nas atividades características do turismo.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Soma das empresas ativas nos CNAE das Atividades Características do Turismo (ACT/IBGE), por setor e no total.",
+        "periodicidade": "anual"
+      },
+      {
+        "indicador_id": "visitantes",
+        "nome": "Fluxo de visitantes",
+        "unidade": "visitantes",
+        "descricao": "Visitantes registrados no município no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Total de visitantes informado no período.",
+        "periodicidade": "mensal"
+      },
+      {
+        "indicador_id": "leitos",
+        "nome": "Leitos disponíveis",
+        "unidade": "leitos",
+        "descricao": "Total de leitos nos meios de hospedagem que informaram dados no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Soma dos leitos informados pelos estabelecimentos no período.",
+        "periodicidade": "mensal"
+      },
+      {
+        "indicador_id": "meios_hospedagem",
+        "nome": "Meios de hospedagem informantes",
+        "unidade": "estabelecimentos",
+        "descricao": "Quantidade de hotéis e pousadas que informaram dados no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Contagem de CNPJs distintos com dados válidos no período.",
+        "periodicidade": "mensal"
+      },
+      {
+        "indicador_id": "ocupacao_media",
+        "nome": "Taxa de ocupação hoteleira",
+        "unidade": "%",
+        "descricao": "Ocupação média dos meios de hospedagem de Santa Rita do Sapucaí no período.",
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "metodologia": "Média das taxas de ocupação informadas, ponderada pelo número de leitos de cada estabelecimento.",
+        "periodicidade": "mensal"
+      }
+    ],
+    "/api/v1/series?indicador=visitantes": [
+      {
+        "indicador_id": "visitantes",
+        "periodo": "2025-01-01",
+        "setor": "total",
+        "valor": 4200.0,
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+      },
+      {
+        "indicador_id": "visitantes",
+        "periodo": "2025-02-01",
+        "setor": "total",
+        "valor": 3950.0,
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+      },
+      {
+        "indicador_id": "visitantes",
+        "periodo": "2025-03-01",
+        "setor": "total",
+        "valor": 5100.0,
+        "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
+        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+      }
+    ],
+    "/api/v1/dashboard/resumo": [
+      {
+        "indicador_id": "empregos_turismo",
+        "valor_atual": 493.0,
+        "variacao_pct": 3.8,
+        "periodo_ref": "2025-01-01"
+      },
+      {
+        "indicador_id": "empresas_turismo",
+        "valor_atual": 120.0,
+        "variacao_pct": 2.6,
+        "periodo_ref": "2025-01-01"
+      },
+      {
+        "indicador_id": "leitos",
+        "valor_atual": 0.0,
+        "variacao_pct": -100.0,
+        "periodo_ref": "2025-04-01"
+      },
+      {
+        "indicador_id": "meios_hospedagem",
+        "valor_atual": 1.0,
+        "variacao_pct": 0.0,
+        "periodo_ref": "2025-04-01"
+      },
+      {
+        "indicador_id": "ocupacao_media",
+        "valor_atual": 58.0,
+        "variacao_pct": -16.6,
+        "periodo_ref": "2025-03-01"
+      },
+      {
+        "indicador_id": "visitantes",
+        "valor_atual": 5100.0,
+        "variacao_pct": 29.1,
+        "periodo_ref": "2025-03-01"
+      }
+    ],
+    "/api/v1/relatorios": [
+      {
+        "id": 1,
+        "numero": 1,
+        "ano": 2026,
+        "titulo": "Relatório de exemplo",
+        "resumo": "Relatório fictício para desenvolvimento.",
+        "tags": [
+          "exemplo"
+        ]
+      }
+    ],
+    "/api/v1/meta/atualizacao": {
+      "versao": "20261016204013-ae2e7279",
+      "gerado_em": "2026-10-16T20:40:13.377816Z"
+    }
+  },
+  "hash_respostas": "38731098d72d9b2da0f2f65edfced467ea067ceed53953aa10ba21da1e05e9a8",
+  "status": "PASS"
+}
