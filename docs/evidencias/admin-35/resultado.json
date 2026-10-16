@@ -1,0 +1,10 @@
+{
+  "tarefa": "35",
+  "tipo": "Componente em harness temporário + API fictícia interceptada; sem login real",
+  "envio": "PASS",
+  "autorizacaoBearer": "PASS",
+  "erro401PreservaArquivo": "PASS",
+  "axeViolations": 0,
+  "overflow": false,
+  "publicacoes": 0
+}
