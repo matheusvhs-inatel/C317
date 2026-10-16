@@ -23,8 +23,8 @@ histórico se perde entre mudanças de gestão.
 
 | Serviço | URL | Hospedagem |
 |---|---|---|
-| Portal (front) | _a preencher após o primeiro deploy_ | Vercel (Hobby) — `apps/web` |
-| API (`/docs`, `/health`) | _a preencher após o primeiro deploy_ | Render (free, Docker) — `apps/api` |
+| Portal (front) | <https://observatorio-turismo-srs.vercel.app> | Vercel (Hobby) — `apps/web` |
+| API | <https://observatorio-turismo-api.onrender.com> · [`/docs`](https://observatorio-turismo-api.onrender.com/docs) · [`/health`](https://observatorio-turismo-api.onrender.com/health) | Render (free, Docker) — `apps/api` |
 
 Os dois publicam sozinhos a cada merge na `main`. O workflow
 [`Health check`](.github/workflows/health-check.yml) chama a API a cada 10 min para o free tier do
