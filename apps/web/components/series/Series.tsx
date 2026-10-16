@@ -6,7 +6,7 @@ import { ExportarDados } from "@/components/ExportarDados";
 import { FonteAtualizacao, GraficoSerie, pontosDoGrafico, ultimaAtualizacao } from "@/components/GraficoSerie";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 import { formatarPeriodo, rotuloSetor } from "@/lib/format";
-import type { Atualizacao, Indicador, PontoSerie } from "@/lib/types";
+import type { Atualizacao, Indicador } from "@/lib/types";
 import { ehNaoEncontrado, useApi } from "@/lib/useApi";
 
 const campo =
@@ -14,8 +14,8 @@ const campo =
 
 /** Consulta de séries (UC02): indicador, intervalo de períodos e setor, com os filtros na URL. */
 export function Series() {
-  const catalogo = useApi<Indicador[]>("/indicadores");
-  const meta = useApi<Atualizacao>("/meta/atualizacao");
+  const catalogo = useApi("/indicadores");
+  const meta = useApi("/meta/atualizacao");
 
   if (catalogo.estado.status === "erro") {
     return <Erro mensagem="Não foi possível carregar os indicadores. Verifique sua conexão e tente novamente." aoTentarNovamente={catalogo.recarregar} />;
@@ -49,7 +49,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
   const ind = catalogo.find((i) => i.indicador_id === busca.get("indicador")) ?? catalogo[0];
 
   // Série completa do indicador: só para saber quais períodos e setores existem e montar as opções.
-  const dominio = useApi<PontoSerie[]>("/series", { indicador: ind.indicador_id });
+  const dominio = useApi("/series", { indicador: ind.indicador_id });
   const pontosDominio = useMemo(() => (dominio.estado.status === "ok" ? dominio.estado.dados : []), [dominio.estado]);
   const periodos = useMemo(() => Array.from(new Set(pontosDominio.map((p) => p.periodo))).sort(), [pontosDominio]);
   const setores = useMemo(() => {
@@ -68,7 +68,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
   const setor = valido(busca.get("setor"), setores) ?? setorPadrao;
   const filtrando = de !== null || ate !== null || setor !== setorPadrao;
 
-  const consulta = useApi<PontoSerie[]>(dominio.estado.status === "ok" && setor ? "/series" : null, {
+  const consulta = useApi(dominio.estado.status === "ok" && setor ? "/series" : null, {
     indicador: ind.indicador_id,
     de,
     ate,

@@ -1,47 +1,23 @@
 /**
- * Tipos das respostas da API (apps/api/schemas). Mantenha sincronizado com o OpenAPI:
- * http://localhost:8000/openapi.json
+ * Nomes curtos para os modelos do contrato OpenAPI, usados pelos componentes.
+ * A definição vem de `api-schema.d.ts`, gerado a partir de `apps/api/openapi.json`
+ * (`npm run api:tipos`): para mudar um campo, mude o schema Pydantic da API e regenere.
  */
+import type { components } from "@/lib/api-schema";
 
-export type Indicador = {
-  indicador_id: string;
-  nome: string;
-  unidade: string;
-  descricao: string | null;
-  fonte: string;
-  metodologia: string | null;
-  periodicidade: string;
-};
+type Modelos = components["schemas"];
 
-/** `variacao_pct` vem em PERCENTUAL (13.7 = 13,7%), não em fração. */
-export type ResumoCard = {
-  indicador_id: string;
-  valor_atual: number | null;
-  variacao_pct: number | null;
-  /** Data completa no formato YYYY-MM-DD (primeiro dia do período). */
-  periodo_ref: string | null;
-};
+export type Indicador = Modelos["Indicador"];
 
-export type PontoSerie = {
-  indicador_id: string;
-  /** YYYY-MM-DD (primeiro dia do período). */
-  periodo: string;
-  setor: string;
-  valor: number | null;
-  fonte: string;
-  atualizado_em: string;
-};
+/**
+ * `variacao_pct` vem em PERCENTUAL (13.7 = 13,7%), não em fração.
+ * `periodo_ref` é uma data YYYY-MM-DD (primeiro dia do período).
+ */
+export type ResumoCard = Modelos["ResumoCard"];
 
-export type Atualizacao = {
-  versao: string;
-  gerado_em: string;
-};
+/** `periodo` é uma data YYYY-MM-DD (primeiro dia do período). */
+export type PontoSerie = Modelos["PontoSerie"];
 
-export type Relatorio = {
-  id: number;
-  numero: number;
-  ano: number;
-  titulo: string;
-  resumo: string | null;
-  tags: string[];
-};
+export type Atualizacao = Modelos["Atualizacao"];
+
+export type Relatorio = Modelos["Relatorio"];
