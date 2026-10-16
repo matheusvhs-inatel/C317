@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+// NEXT_PUBLIC_API_URL é fixada no build. Sem ela, o front cairia em localhost:8000 e cada visitante
+// chamaria a própria máquina; no build da Vercel (preview ou produção) isso tem de falhar.
+if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) {
+  throw new Error("Defina NEXT_PUBLIC_API_URL nas variáveis de ambiente do projeto na Vercel.");
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   async headers() {

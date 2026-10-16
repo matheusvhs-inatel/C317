@@ -1,0 +1,41 @@
+# Blueprint do Render: API FastAPI em container no plano free (issue #25).
+# Criar uma vez em dashboard.render.com → New → Blueprint, apontando para este repositório.
+# Os valores marcados com `sync: false` são pedidos na criação e nunca ficam no repositório.
+services:
+  - type: web
+    name: observatorio-turismo-api
+    runtime: docker
+    plan: free
+    # O Render não tem região na América do Sul; use a mais próxima da região do projeto Supabase
+    # (Settings → General no painel do Supabase) para cada consulta não cruzar oceano.
+    region: virginia
+    branch: main
+    # Caminhos relativos à raiz do repositório.
+    dockerfilePath: ./apps/api/Dockerfile
+    dockerContext: ./apps/api
+    # Deploy automático a cada commit na main. O CI roda nos PRs, e a main só recebe merge de PR.
+    autoDeployTrigger: commit
+    # Mudança só no front ou no pipeline não precisa reconstruir a API.
+    buildFilter:
+      paths:
+        - apps/api/**
+      ignoredPaths:
+        - apps/api/tests/**
+    healthCheckPath: /health
+    envVars:
+      # URL do pooler do Supabase (a mesma do secret DATABASE_URL do GitHub). A conexão direta do
+      # Supabase é só IPv6, que o Render não alcança.
+      - key: DATABASE_URL
+        sync: false
+      # JSON com as origens do front, ex.: ["https://observatorio-turismo.vercel.app"]
+      - key: CORS_ORIGINS
+        sync: false
+      # Opcional: regex para liberar os previews da Vercel de cada PR (ver apps/api/config.py).
+      - key: CORS_ORIGIN_REGEX
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: c317
