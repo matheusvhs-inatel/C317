@@ -26,8 +26,36 @@ jobs:
       - name: Testar API
         working-directory: apps/api
         run: python -m pytest -q tests
+      - name: Conferir contrato OpenAPI versionado
+        run: python apps/api/scripts/exportar_openapi.py --verificar
       - name: Testar scripts do pipeline (montagem da landing)
         run: python -m pytest -q data/publish/tests
+
+  front:
+    name: Front (contrato e tipos)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Instalar dependências do front
+        run: npm ci --no-audit --no-fund
+      - name: Conferir tipos gerados a partir do contrato
+        run: |
+          npm run api:tipos
+          git diff --exit-code lib/api-schema.d.ts || {
+            echo "::error::lib/api-schema.d.ts está desatualizado em relação a apps/api/openapi.json. Rode 'npm run api:tipos' em apps/web e commite."
+            exit 1
+          }
+      - name: Checar tipos do front contra o contrato
+        run: npm run typecheck
 
   dbt:
     name: dbt build

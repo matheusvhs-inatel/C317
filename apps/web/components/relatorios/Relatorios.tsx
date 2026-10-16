@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { Download, FileText } from "lucide-react";
 import { urlDaApi } from "@/lib/api";
-import type { Relatorio } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 
@@ -14,8 +13,8 @@ export function Relatorios() {
   const [tag, setTag] = useState("");
 
   // Lista completa (sem filtro) só para montar as opções dos seletores; a lista exibida usa os filtros da API.
-  const todos = useApi<Relatorio[]>("/relatorios");
-  const lista = useApi<Relatorio[]>("/relatorios", { ano, tag });
+  const todos = useApi("/relatorios");
+  const lista = useApi("/relatorios", { ano: ano === "" ? null : Number(ano), tag });
 
   const { anos, tags } = useMemo(() => {
     const base = todos.estado.status === "ok" ? todos.estado.dados : [];

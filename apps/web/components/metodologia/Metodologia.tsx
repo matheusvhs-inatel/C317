@@ -1,7 +1,6 @@
 "use client";
 
 import { Info } from "lucide-react";
-import type { Indicador } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 
@@ -28,7 +27,7 @@ function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode
 }
 
 export function Metodologia() {
-  const { estado, recarregar } = useApi<Indicador[]>("/indicadores");
+  const { estado, recarregar } = useApi("/indicadores");
 
   return (
     <div className="space-y-6">

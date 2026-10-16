@@ -2,15 +2,14 @@
 
 import { useMemo } from "react";
 import { ehNaoEncontrado, useApi } from "@/lib/useApi";
-import type { Atualizacao, Indicador, ResumoCard } from "@/lib/types";
 import { EvolucaoTemporal } from "./EvolucaoTemporal";
 import { Carregando, Erro, Vazio } from "./Estados";
 import { ResumoCards } from "./ResumoCards";
 
 export function Dashboard() {
-  const catalogo = useApi<Indicador[]>("/indicadores");
-  const resumo = useApi<ResumoCard[]>("/dashboard/resumo");
-  const meta = useApi<Atualizacao>("/meta/atualizacao");
+  const catalogo = useApi("/indicadores");
+  const resumo = useApi("/dashboard/resumo");
+  const meta = useApi("/meta/atualizacao");
 
   const mapa = useMemo(
     () => new Map((catalogo.estado.status === "ok" ? catalogo.estado.dados : []).map((i) => [i.indicador_id, i])),

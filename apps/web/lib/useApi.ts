@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, apiGet } from "@/lib/api";
+import { ApiError, apiGet, type ConsultaDe, type RespostaDe, type RotaJson } from "@/lib/api";
 
 export type Estado<T> =
   | { status: "carregando" }
@@ -12,10 +12,12 @@ const CARREGANDO = { status: "carregando" } as const;
 
 /**
  * Consulta um endpoint GET e devolve o estado (carregando, erro ou ok) e `recarregar`.
+ * O tipo dos dados e dos `params` vem do contrato OpenAPI da rota.
  * Passe `caminho = null` para não consultar (por exemplo, enquanto falta um parâmetro).
  * `params` entra nas dependências por valor, então pode ser um objeto novo a cada render.
  */
-export function useApi<T>(caminho: string | null, params?: Record<string, string | number | undefined | null>) {
+export function useApi<R extends RotaJson>(caminho: R | null, params?: ConsultaDe<R>) {
+  type T = RespostaDe<R>;
   const parametros = JSON.stringify(params ?? {});
   const chave = caminho === null ? null : `${caminho}?${parametros}`;
   const [resultado, setResultado] = useState<{ chave: string | null; estado: Estado<T> }>({ chave: null, estado: CARREGANDO });
@@ -25,7 +27,7 @@ export function useApi<T>(caminho: string | null, params?: Record<string, string
     if (caminho === null) return;
     const controlador = new AbortController();
     setResultado({ chave, estado: CARREGANDO });
-    apiGet<T>(caminho, JSON.parse(parametros), { signal: controlador.signal })
+    apiGet(caminho, JSON.parse(parametros) as ConsultaDe<R>, { signal: controlador.signal })
       .then((dados) => setResultado({ chave, estado: { status: "ok", dados } }))
       .catch((erro: unknown) => {
         if (controlador.signal.aborted) return;

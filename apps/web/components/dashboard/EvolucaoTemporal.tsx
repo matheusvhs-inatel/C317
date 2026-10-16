@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { rotuloSetor } from "@/lib/format";
-import type { Atualizacao, Indicador, PontoSerie } from "@/lib/types";
+import type { Atualizacao, Indicador } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { ExportarDados } from "@/components/ExportarDados";
 import { FonteAtualizacao, GraficoSerie, pontosDoGrafico, ultimaAtualizacao } from "@/components/GraficoSerie";
@@ -30,7 +30,7 @@ export function EvolucaoTemporal({
   const [setorEscolhido, setSetorEscolhido] = useState("total");
   const [janela, setJanela] = useState("todo");
   const ind = catalogo.find((i) => i.indicador_id === indicadorId) ?? catalogo[0];
-  const { estado, recarregar } = useApi<PontoSerie[]>("/series", { indicador: ind.indicador_id });
+  const { estado, recarregar } = useApi("/series", { indicador: ind.indicador_id });
 
   const pontos = useMemo(() => (estado.status === "ok" ? estado.dados : []), [estado]);
   const setores = useMemo(() => {
