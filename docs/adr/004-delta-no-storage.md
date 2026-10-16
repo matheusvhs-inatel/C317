@@ -1,6 +1,6 @@
 # ADR-004: Tabelas Delta no object storage (spike 1)
 
-**Status:** Proposto — viável tecnicamente; adoção no pipeline adiada (ver Decisão)
+**Status:** Proposto — viável e confirmado no Supabase; adoção no pipeline adiada (ver Decisão)
 **Data:** 2026-10-02
 **Relacionado:** ADR-001 (motor analítico, `docs/arquitetura.md` §1 e §12) · ADR-003 (publicação) · issue #14
 
@@ -22,15 +22,16 @@ novo pelo DuckDB (extensão `delta`) direto do storage, comparando o conteúdo p
 |---|---|---|---|---|
 | Disco local | ✅ | ✅ | ✅ | ✅ |
 | S3 emulado (moto) — mesmo caminho de código do S3 real | ✅ | ✅ | ✅ | ✅ |
-| **Supabase Storage (S3)** | pendente | pendente | pendente | pendente |
+| **Supabase Storage (S3), bucket do time** | ✅ | ✅ | ✅ | ✅ |
 
 Versões: deltalake 1.6.6, DuckDB 1.5.6 (extensões `delta` e `httpfs`), pyarrow 25.
 
-**Por que o Supabase ficou pendente:** o protocolo S3 do Supabase Storage usa chaves próprias
-("S3 Connection" no painel), diferentes da `service_role` que o time já tem nos secrets. Quem
-administra o projeto precisa gerá-las e cadastrar `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY`;
-depois é só rodar *Actions → Spike Delta no Supabase Storage*, que repete o mesmo teste no bucket
-do time (`delta/spike`).
+**Confirmação no Supabase** (02/10, [run 37035027072](https://github.com/matheusvhs/C317/actions/runs/37035027072),
+workflow *Spike Delta no Supabase Storage*): as quatro checagens passaram em `c317/delta/spike`.
+Conferido no bucket pelo MCP do Supabase: 14 objetos (39 kB), 2 versões no `_delta_log` e 6
+partições, uma por indicador — o mesmo resultado do S3 emulado. O protocolo S3 do Supabase usa
+chaves próprias ("S3 Connection" no painel), cadastradas como `S3_ACCESS_KEY_ID` e
+`S3_SECRET_ACCESS_KEY`; a `service_role` não serve para isso.
 
 ## Pontos de atenção encontrados
 
@@ -42,8 +43,8 @@ do time (`delta/spike`).
 
 ## Decisão
 
-1. **Delta é viável** no nosso stack: o caminho S3 funciona ponta a ponta, falta só a confirmação
-   no bucket do time. O plano B (Parquet + snapshot) não é necessário.
+1. **Delta é viável** no nosso stack, inclusive no bucket do time. O plano B (Parquet + snapshot)
+   não é necessário.
 2. **A adoção no pipeline fica para depois do M5.** O objetivo do ADR-001 — preservar o histórico
    entre gestões — já está coberto hoje sem Delta: os arquivos originais ficam na landing do
    Storage (o bronze é reconstruível a qualquer momento) e cada publicação fica registrada em
@@ -54,5 +55,5 @@ do time (`delta/spike`).
    job do publisher.
 
 **A validar com o time:** o item 2 muda o que o ADR-001 dizia ("escrevendo tabelas Delta"). Se o
-time preferir manter Delta no pipeline do semestre, o trabalho é pequeno, mas precisa das chaves
-S3 antes.
+time preferir manter Delta no pipeline do semestre, o trabalho é pequeno: as chaves S3 já estão
+nos secrets.

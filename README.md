@@ -58,6 +58,7 @@ O free tier do Render dá 750 h/mês por workspace: um serviço sempre acordado 
 
 | Documento | Conteúdo |
 |---|---|
+| [`docs/runbook.md`](docs/runbook.md) | Operação para a SMCELT: publicação, incidentes, acessos, backups, recuperação e inclusão de indicadores |
 | [`docs/arquitetura.md`](docs/arquitetura.md) | Arquitetura completa: decisão do motor analítico (ADR-001), modelo de dados, contrato da API, governança/LGPD, mapa dos milestones e riscos |
 | [`docs/casos-de-uso.md`](docs/casos-de-uso.md) | Atores, catálogo dos 14 casos de uso e descrição expandida de UC10 (publicar dados) e UC02 (filtrar indicadores) — item 2 do Milestone III |
 | [`docs/modelo-dados.md`](docs/modelo-dados.md) | Estrutura do banco: schemas `app` (OLTP) e `serving` (espelho do gold), DDL PostgreSQL e regras de estado — item 3 do Milestone III |
