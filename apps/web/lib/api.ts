@@ -4,6 +4,11 @@
  */
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
+/** URL absoluta de um endpoint (para links de download, que o navegador abre direto). */
+export function urlDaApi(path: string) {
+  return `${API_URL}/api/v1${path}`;
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
