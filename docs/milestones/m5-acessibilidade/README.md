@@ -52,6 +52,7 @@ Na raiz, com Node e Chrome instalados:
 
 ```bash
 npm ci --prefix apps/web
+npm ci --prefix apps/web/scripts
 npm run typecheck --prefix apps/web
 NEXT_PUBLIC_API_URL=http://127.0.0.1:8031 npm run build --prefix apps/web
 npm run audit:portal --prefix apps/web

@@ -1,10 +1,10 @@
 {
-  "data_utc": "2026-10-16T22:09:32.801860+00:00",
+  "data_utc": "2026-10-17T02:11:40.645236+00:00",
   "ambiente": "Docker local descartável; sem Supabase ou secrets",
   "cenarios": [
     "PASS: publicação real de fixtures; API e portal respondem HTTP 200",
     "PASS: dbt falhou; publisher não executado; portal e todas as consultas mantêm a publicação",
-    "PASS: processo dbt interrompido; versão, valores, fontes e atualização preservados",
+    "PASS: dbt interrompido após concluir um modelo; versão, valores, fontes e atualização preservados",
     "PASS: COPY inválido gerou rollback; nenhuma mudança parcial em serving",
     "PASS: reexecução com checksum igual não republica"
   ],
@@ -75,7 +75,7 @@
         "setor": "total",
         "valor": 4200.0,
         "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
-        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+        "atualizado_em": "2026-10-17T02:11:34.951233Z"
       },
       {
         "indicador_id": "visitantes",
@@ -83,7 +83,7 @@
         "setor": "total",
         "valor": 3950.0,
         "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
-        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+        "atualizado_em": "2026-10-17T02:11:34.951233Z"
       },
       {
         "indicador_id": "visitantes",
@@ -91,7 +91,7 @@
         "setor": "total",
         "valor": 5100.0,
         "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
-        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+        "atualizado_em": "2026-10-17T02:11:34.951233Z"
       }
     ],
     "/api/v1/dashboard/resumo": [
@@ -145,8 +145,8 @@
       }
     ],
     "/api/v1/meta/atualizacao": {
-      "versao": "20261016204013-ae2e7279",
-      "gerado_em": "2026-10-16T20:40:13.377816Z"
+      "versao": "20261017021135-ae2e7279",
+      "gerado_em": "2026-10-17T02:11:35.043163Z"
     }
   },
   "depois": {
@@ -216,7 +216,7 @@
         "setor": "total",
         "valor": 4200.0,
         "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
-        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+        "atualizado_em": "2026-10-17T02:11:34.951233Z"
       },
       {
         "indicador_id": "visitantes",
@@ -224,7 +224,7 @@
         "setor": "total",
         "valor": 3950.0,
         "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
-        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+        "atualizado_em": "2026-10-17T02:11:34.951233Z"
       },
       {
         "indicador_id": "visitantes",
@@ -232,7 +232,7 @@
         "setor": "total",
         "valor": 5100.0,
         "fonte": "Dados simulados para demonstração — Observatório do Turismo de SRS (SMCELT)",
-        "atualizado_em": "2026-10-16T20:40:13.288233Z"
+        "atualizado_em": "2026-10-17T02:11:34.951233Z"
       }
     ],
     "/api/v1/dashboard/resumo": [
@@ -286,10 +286,10 @@
       }
     ],
     "/api/v1/meta/atualizacao": {
-      "versao": "20261016204013-ae2e7279",
-      "gerado_em": "2026-10-16T20:40:13.377816Z"
+      "versao": "20261017021135-ae2e7279",
+      "gerado_em": "2026-10-17T02:11:35.043163Z"
     }
   },
-  "hash_respostas": "38731098d72d9b2da0f2f65edfced467ea067ceed53953aa10ba21da1e05e9a8",
+  "hash_respostas": "9c5477fbf9eb1eeda923c5b6bd30846b0db3192df45cebe8df9992fbeade5bf1",
   "status": "PASS"
 }

@@ -6,7 +6,7 @@ import { urlDaApi } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 
-const campo = "min-h-11 w-full rounded-lg border border-outline-variant bg-white px-3 text-sm text-on-surface";
+const campo = "min-h-11 w-full rounded-lg border border-outline bg-white px-3 text-sm text-on-surface";
 
 export function Relatorios() {
   const [ano, setAno] = useState("");

@@ -21,13 +21,10 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
-    "lighthouse": "13.5.0",
-    "playwright-core": "1.64.1",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2"
   }

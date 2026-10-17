@@ -10,7 +10,7 @@ import type { Atualizacao, Indicador } from "@/lib/types";
 import { ehNaoEncontrado, useApi } from "@/lib/useApi";
 
 const campo =
-  "min-h-11 w-full rounded-lg border border-outline-variant bg-white px-3 text-sm text-on-surface disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-outline bg-white px-3 text-sm text-on-surface disabled:opacity-60";
 
 /** Consulta de séries (UC02): indicador, intervalo de períodos e setor, com os filtros na URL. */
 export function Series() {

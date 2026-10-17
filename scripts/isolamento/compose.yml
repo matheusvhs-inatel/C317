@@ -37,6 +37,7 @@ services:
     environment:
       DATABASE_URL: postgresql://teste:teste-local-descartavel@banco:5432/isolamento?sslmode=require
       DBT_PROFILES_DIR: /repo/data
+      DBT_USE_COLORS: "false"
       API_URL: http://api:8000
       PORTAL_URL: http://portal:3000
     volumes:

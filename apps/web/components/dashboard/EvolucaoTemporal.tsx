@@ -15,7 +15,7 @@ const JANELAS = [
 ];
 
 const campo =
-  "min-h-11 w-full rounded-lg border border-outline-variant bg-white px-3 text-sm text-on-surface";
+  "min-h-11 w-full rounded-lg border border-outline bg-white px-3 text-sm text-on-surface";
 
 export function EvolucaoTemporal({
   catalogo,
