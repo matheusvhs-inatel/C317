@@ -33,7 +33,7 @@ export function Metodologia() {
     <div className="space-y-6">
       <aside
         aria-labelledby="titulo-fnrh"
-        className="flex gap-3 rounded-xl border border-outline-variant bg-surface-low p-4 text-sm md:p-5"
+        className="institutional-panel flex gap-3 text-sm"
       >
         <Info aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
         <div className="space-y-1">
@@ -63,9 +63,9 @@ export function Metodologia() {
             <p className="mb-3 text-sm text-on-surface-variant">
               {estado.dados.length} {estado.dados.length === 1 ? "indicador" : "indicadores"}
             </p>
-            <ul className="space-y-3">
+            <ul className="definition-list">
               {estado.dados.map((i) => (
-                <li key={i.indicador_id} className="rounded-xl border border-outline-variant bg-white p-4 md:p-5">
+                <li key={i.indicador_id} className="definition-item">
                   <h3 className="text-lg font-semibold leading-snug">{i.nome}</h3>
                   {i.descricao ? <p className="mt-1 text-sm text-on-surface-variant">{i.descricao}</p> : null}
                   <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

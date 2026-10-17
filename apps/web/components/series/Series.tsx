@@ -10,7 +10,7 @@ import type { Atualizacao, Indicador } from "@/lib/types";
 import { ehNaoEncontrado, useApi } from "@/lib/useApi";
 
 const campo =
-  "min-h-11 w-full rounded-lg border border-outline-variant bg-white px-3 text-sm text-on-surface disabled:opacity-60";
+  "field-control";
 
 /** Consulta de séries (UC02): indicador, intervalo de períodos e setor, com os filtros na URL. */
 export function Series() {
@@ -98,7 +98,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
   const semDominio = dominio.estado.status !== "ok" || periodos.length === 0;
 
   return (
-    <section aria-labelledby="titulo-consulta" className="rounded-xl border border-outline-variant bg-white p-4 md:p-6">
+    <section aria-labelledby="titulo-consulta" className="institutional-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="titulo-consulta" className="text-xl font-semibold">Parâmetros de consulta</h2>
         <button
@@ -112,7 +112,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
       </div>
 
       <form className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(e) => e.preventDefault()} aria-label="Filtros da série">
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           Indicador
           <select
             className={campo}
@@ -124,7 +124,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           De
           <select className={campo} value={de ?? ""} onChange={(e) => atualizar({ de: e.target.value })} disabled={semDominio}>
             <option value="">Início da série</option>
@@ -133,7 +133,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           Até
           <select className={campo} value={ate ?? ""} onChange={(e) => atualizar({ ate: e.target.value })} disabled={semDominio}>
             <option value="">Último período</option>
@@ -142,7 +142,7 @@ function ConsultaSerie({ catalogo, meta }: { catalogo: Indicador[]; meta: Atuali
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           Setor
           <select
             className={campo}

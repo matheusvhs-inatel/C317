@@ -3,14 +3,13 @@
 import { Download } from "lucide-react";
 import { baixarArquivo, type DadosExportacao, gerarCsv, gerarJson, nomeArquivo } from "@/lib/exportar";
 
-const botao =
-  "inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant bg-surface-low px-4 text-sm font-semibold text-primary hover:bg-surface-container";
+const botao = "export-button";
 
 /** Botões de download dos dados de um gráfico (UC03). Reutilizável em qualquer gráfico do portal. */
 export function ExportarDados({ dados }: { dados: DadosExportacao }) {
   const nome = nomeArquivo(dados);
   return (
-    <div role="group" aria-label={`Exportar dados de ${dados.indicador.nome}`} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={`Exportar dados de ${dados.indicador.nome}`} className="export-actions">
       <button
         type="button"
         className={botao}

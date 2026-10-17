@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, Table2 } from "lucide-react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatarDataPublicacao, formatarNumero, formatarNumeroCompacto, formatarPeriodo } from "@/lib/format";
 import type { Indicador, PontoSerie } from "@/lib/types";
@@ -28,16 +29,17 @@ export function GraficoSerie({ ind, dados }: { ind: Indicador; dados: PontoGrafi
   };
   const eixos = (
     <>
-      <CartesianGrid strokeDasharray="3 3" stroke="#c3c6d5" vertical={false} />
-      <XAxis dataKey="rotulo" tick={{ fontSize: 12, fill: "#434653" }} tickLine={false} axisLine={{ stroke: "#c3c6d5" }} minTickGap={16} />
+      <CartesianGrid strokeDasharray="3 3" stroke="#d5dfe6" vertical={false} />
+      <XAxis dataKey="rotulo" tick={{ fontSize: "0.75rem", fill: "#536474" }} tickLine={false} axisLine={{ stroke: "#d5dfe6" }} minTickGap={16} />
       <YAxis
-        tick={{ fontSize: 12, fill: "#434653" }}
+        tick={{ fontSize: "0.75rem", fill: "#536474" }}
         tickLine={false}
         axisLine={false}
-        width={48}
+        width={58}
         tickFormatter={(v: number) => `${formatarNumeroCompacto(v)}${sufixo}`}
       />
       <Tooltip
+        contentStyle={{ border: "1px solid #d5dfe6", borderRadius: 6, fontSize: "0.75rem", boxShadow: "0 4px 16px #17364e12" }}
         formatter={(v) => [`${formatarNumero(Number(v))}${sufixo} ${ind.unidade === "%" ? "" : ind.unidade}`.trim(), ind.nome]}
         labelFormatter={(l) => String(l)}
       />
@@ -46,29 +48,24 @@ export function GraficoSerie({ ind, dados }: { ind: Indicador; dados: PontoGrafi
 
   return (
     <>
-      <div role="img" aria-label={`${titulo}. ${dados.length} pontos, de ${dados[0]?.rotulo} a ${dados.at(-1)?.rotulo}. Tabela de dados abaixo.`} className="h-72 w-full">
+      <div className="chart-caption"><span><span className="chart-key" aria-hidden />{ind.nome}</span><span>{dados.length} {dados.length === 1 ? "período" : "períodos"}</span></div>
+      <div role="img" aria-label={`${titulo}. ${dados.length} pontos, de ${dados[0]?.rotulo} a ${dados.at(-1)?.rotulo}. Tabela de dados abaixo.`} className="series-chart">
         <ResponsiveContainer width="100%" height="100%">
           {ind.periodicidade === "anual" ? (
             <BarChart {...comum}>
               {eixos}
-              <Bar dataKey="valor" fill="#6c5ce0" radius={[6, 6, 0, 0]} maxBarSize={72} isAnimationActive={false} />
+              <Bar dataKey="valor" fill="#24638f" radius={[3, 3, 0, 0]} maxBarSize={72} isAnimationActive={false} />
             </BarChart>
           ) : (
             <AreaChart {...comum}>
-              <defs>
-                <linearGradient id="areaBrand" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#6c5ce0" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#0a4aad" stopOpacity={0.02} />
-                </linearGradient>
-              </defs>
               {eixos}
-              <Area type="monotone" dataKey="valor" stroke="#0a4aad" strokeWidth={2.5} fill="url(#areaBrand)" dot={{ r: 3 }} isAnimationActive={false} />
+              <Area type="linear" dataKey="valor" stroke="#24638f" strokeWidth={2.2} fill="#e7f0f6" dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
             </AreaChart>
           )}
         </ResponsiveContainer>
       </div>
-      <details className="mt-3 text-sm">
-        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-primary">Ver dados em tabela</summary>
+      <details className="series-data-table">
+        <summary><Table2 size={15} aria-hidden />Ver dados em tabela<ChevronDown size={14} className="table-chevron" aria-hidden /></summary>
         <table className="mt-2 w-full text-left">
           <caption className="sr-only">{titulo}</caption>
           <thead>
@@ -94,12 +91,7 @@ export function GraficoSerie({ ind, dados }: { ind: Indicador; dados: PontoGrafi
 /** Rodapé de todo gráfico: fonte e última atualização (transparência do dado público). */
 export function FonteAtualizacao({ fonte, atualizadoEm }: { fonte: string; atualizadoEm: string | null | undefined }) {
   return (
-    <p className="mt-4 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
-      <strong className="font-semibold">Fonte:</strong> {fonte}
-      <span aria-hidden> · </span>
-      <br className="sm:hidden" />
-      <strong className="font-semibold">Última atualização:</strong> {formatarDataPublicacao(atualizadoEm)}
-    </p>
+    <p className="source-note"><span><strong>Fonte:</strong> {fonte}</span><span><strong>Última atualização:</strong> {formatarDataPublicacao(atualizadoEm)}</span></p>
   );
 }
 
