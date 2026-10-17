@@ -374,6 +374,123 @@
         }
       }
     },
+    "/api/v1/admin/relatorios": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Enviar",
+        "description": "Recebe o PDF e os metadados; só o publisher o torna público após o pipeline.",
+        "operationId": "enviar_api_v1_admin_relatorios_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_enviar_api_v1_admin_relatorios_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioRecebido"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Número e ano já cadastrados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PDF excede o tamanho permitido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "PDF inválido ou protegido por senha",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Falha no Storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/me": {
       "get": {
         "tags": [
@@ -453,6 +570,54 @@
         ],
         "title": "Atualizacao",
         "description": "Identificação da publicação mais recente."
+      },
+      "Body_enviar_api_v1_admin_relatorios_post": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Numero"
+          },
+          "ano": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1900.0,
+            "title": "Ano"
+          },
+          "titulo": {
+            "type": "string",
+            "maxLength": 250,
+            "minLength": 1,
+            "title": "Titulo"
+          },
+          "arquivo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo",
+            "description": "PDF sem senha, até 10 MiB por padrão"
+          },
+          "resumo": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Resumo",
+            "default": ""
+          },
+          "tags": {
+            "type": "string",
+            "title": "Tags",
+            "description": "Array JSON de temas, sem vazios ou repetições",
+            "default": "[]"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "ano",
+          "titulo",
+          "arquivo"
+        ],
+        "title": "Body_enviar_api_v1_admin_relatorios_post"
       },
       "ErroAutenticacao": {
         "properties": {
@@ -659,6 +824,20 @@
         ],
         "title": "Relatorio",
         "description": "Relatório publicado. O caminho do PDF no storage não é exposto: o download passa pela API."
+      },
+      "RelatorioRecebido": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "RelatorioRecebido",
+        "description": "Recebimento confirmado; a publicação pública é assíncrona pelo publisher."
       },
       "ResumoCard": {
         "properties": {

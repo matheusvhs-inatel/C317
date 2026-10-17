@@ -1,0 +1,110 @@
+"""PDFs gerados em memória e Storage HTTP isolado para os testes de relatórios."""
+
+import json
+import threading
+from io import BytesIO
+from types import SimpleNamespace
+from urllib.parse import quote, unquote, urlsplit
+
+import pytest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pypdf import PdfWriter
+
+from config import settings
+
+
+@pytest.fixture(scope="session")
+def pdf_valido():
+    arquivo = BytesIO()
+    escritor = PdfWriter()
+    escritor.add_blank_page(width=72, height=72)
+    escritor.write(arquivo)
+    return arquivo.getvalue()
+
+
+@pytest.fixture
+def storage_local(monkeypatch):
+    estado = SimpleNamespace(objetos={}, chamadas=[], falhar_envio=False)
+    chave = "chave-exclusiva-do-storage-de-teste"
+
+    class Handler(BaseHTTPRequestHandler):
+        def _responder(self, codigo, dados=b"", tipo="application/json"):
+            self.send_response(codigo)
+            self.send_header("Content-Type", tipo)
+            self.end_headers()
+            self.wfile.write(dados)
+
+        def _autorizado(self):
+            return (
+                self.headers.get("Authorization") == f"Bearer {chave}"
+                and self.headers.get("apikey") == chave
+            )
+
+        def do_POST(self):
+            if not self._autorizado():
+                return self._responder(403)
+            corpo = self.rfile.read(int(self.headers["Content-Length"]))
+            estado.chamadas.append(("POST", self.path, dict(self.headers), corpo))
+            if self.path.startswith("/storage/v1/object/sign/c317/"):
+                caminho = unquote(
+                    self.path.removeprefix("/storage/v1/object/sign/c317/")
+                )
+                if caminho not in estado.objetos:
+                    return self._responder(404)
+                url = f"/object/sign/c317/{quote(caminho)}?token=assinatura-local"
+                return self._responder(200, json.dumps({"signedURL": url}).encode())
+            if estado.falhar_envio:
+                return self._responder(503, chave.encode())
+            caminho = unquote(self.path.removeprefix("/storage/v1/object/c317/"))
+            if caminho in estado.objetos:
+                return self._responder(409)
+            if (
+                self.headers.get("x-upsert") != "false"
+                or self.headers.get("Content-Type") != "application/pdf"
+            ):
+                return self._responder(400)
+            estado.objetos[caminho] = corpo
+            self._responder(200, b"{}")
+
+        def do_DELETE(self):
+            if not self._autorizado():
+                return self._responder(403)
+            corpo = self.rfile.read(int(self.headers["Content-Length"]))
+            estado.chamadas.append(("DELETE", self.path, dict(self.headers), corpo))
+            if self.path != "/storage/v1/object/c317":
+                return self._responder(404)
+            for caminho in json.loads(corpo)["prefixes"]:
+                estado.objetos.pop(caminho, None)
+            self._responder(200, b"[]")
+
+        def do_GET(self):
+            url = urlsplit(self.path)
+            if (
+                not url.path.startswith("/storage/v1/object/sign/c317/")
+                or url.query != "token=assinatura-local"
+            ):
+                return self._responder(403)
+            caminho = unquote(url.path.removeprefix("/storage/v1/object/sign/c317/"))
+            if caminho not in estado.objetos:
+                return self._responder(404)
+            self._responder(200, estado.objetos[caminho], "application/pdf")
+
+        def log_message(self, *args):
+            pass
+
+    servidor = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(
+        target=lambda: servidor.serve_forever(poll_interval=0.01), daemon=True
+    )
+    thread.start()
+    estado.url = f"http://127.0.0.1:{servidor.server_port}"
+    monkeypatch.setattr(settings, "supabase_url", estado.url)
+    monkeypatch.setattr(settings, "supabase_service_role_key", chave)
+    monkeypatch.setattr(settings, "supabase_storage_bucket", "c317")
+    monkeypatch.setattr(settings, "storage_reports_prefix", "relatorios/")
+    try:
+        yield estado
+    finally:
+        servidor.shutdown()
+        servidor.server_close()
+        thread.join(timeout=2)
