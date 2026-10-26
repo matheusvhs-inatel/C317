@@ -167,6 +167,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/relatorios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enviar
+         * @description Recebe o PDF e os metadados; só o publisher o torna público após o pipeline.
+         */
+        post: operations["enviar_api_v1_admin_relatorios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/me": {
         parameters: {
             query?: never;
@@ -203,6 +223,31 @@ export interface components {
              * Format: date-time
              */
             gerado_em: string;
+        };
+        /** Body_enviar_api_v1_admin_relatorios_post */
+        Body_enviar_api_v1_admin_relatorios_post: {
+            /** Numero */
+            numero: number;
+            /** Ano */
+            ano: number;
+            /** Titulo */
+            titulo: string;
+            /**
+             * Arquivo
+             * @description PDF sem senha, até 10 MiB por padrão
+             */
+            arquivo: string;
+            /**
+             * Resumo
+             * @default
+             */
+            resumo: string;
+            /**
+             * Tags
+             * @description Array JSON de temas, sem vazios ou repetições
+             * @default []
+             */
+            tags: string;
         };
         /** ErroAutenticacao */
         ErroAutenticacao: {
@@ -285,6 +330,14 @@ export interface components {
             resumo: string | null;
             /** Tags */
             tags: string[];
+        };
+        /**
+         * RelatorioRecebido
+         * @description Recebimento confirmado; a publicação pública é assíncrona pelo publisher.
+         */
+        RelatorioRecebido: {
+            /** Id */
+            id: number;
         };
         /**
          * ResumoCard
@@ -569,6 +622,102 @@ export interface operations {
                 };
             };
             /** @description Autenticação não configurada */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    enviar_api_v1_admin_relatorios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_enviar_api_v1_admin_relatorios_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatorioRecebido"];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Número e ano já cadastrados */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description PDF excede o tamanho permitido */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description PDF inválido ou protegido por senha */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Falha no Storage */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Serviço indisponível */
             503: {
                 headers: {
                     [name: string]: unknown;

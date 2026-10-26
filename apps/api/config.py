@@ -22,6 +22,18 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_storage_bucket: str = "c317"
+    storage_reports_prefix: str = "relatorios/"
+    relatorio_max_bytes: int = Field(
+        default=10 * 1024 * 1024, ge=1, le=50 * 1024 * 1024
+    )
+
+    @field_validator("storage_reports_prefix")
+    @classmethod
+    def validar_prefixo_relatorios(cls, valor: str) -> str:
+        partes = valor.strip("/").split("/")
+        if any(not parte or parte in (".", "..") or "\\" in parte for parte in partes):
+            raise ValueError("STORAGE_REPORTS_PREFIX deve indicar uma pasta válida")
+        return "/".join(partes) + "/"
 
     # Sem chave configurada, só a autenticação fica indisponível; o portal segue público.
     jwt_secret: SecretStr = SecretStr("")
