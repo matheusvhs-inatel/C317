@@ -1,22 +1,21 @@
 import Link from "next/link";
-import { BarChart3 } from "lucide-react";
+import { ArrowUpRight, ChartNoAxesColumnIncreasing } from "lucide-react";
 import { TopNav } from "@/components/NavLinks";
 
 export function Header() {
-  return (
-    <header className="bg-brand-gradient text-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 md:px-6">
-        <Link href="/" className="flex min-h-11 items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-lg bg-white/20">
-            <BarChart3 aria-hidden className="size-5" />
-          </span>
-          <span className="leading-tight">
-            <span className="block text-base font-bold md:text-lg">Observatório do Turismo</span>
-            <span className="block text-xs text-white/85">Santa Rita do Sapucaí · MG</span>
-          </span>
-        </Link>
-        <TopNav />
-      </div>
-    </header>
-  );
+  return <header className="site-header">
+    <div className="institutional-bar"><div className="portal-container institutional-bar-inner">
+      <span>Santa Rita do Sapucaí <span className="institutional-state">· Minas Gerais</span></span>
+      <Link href="/sobre">Sobre o Observatório <ArrowUpRight size={13} aria-hidden /></Link>
+    </div></div>
+    <div className="portal-container identity-row">
+      <Link href="/" className="site-identity">
+        <span className="identity-symbol"><ChartNoAxesColumnIncreasing size={28} strokeWidth={1.6} aria-hidden /></span>
+        <span><span className="identity-name">Observatório do Turismo</span><span className="identity-description">Santa Rita do Sapucaí</span></span>
+        <span className="sr-only"> — página inicial</span>
+      </Link>
+      <p className="identity-purpose">Informação pública para<br /><strong>conhecer e planejar o turismo.</strong></p>
+    </div>
+    <div className="navigation-row"><div className="portal-container"><TopNav /></div></div>
+  </header>;
 }

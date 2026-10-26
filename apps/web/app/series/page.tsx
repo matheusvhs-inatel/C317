@@ -10,7 +10,6 @@ export default function SeriesPage() {
   return (
     <>
       <PageHeading
-        eyebrow="Painel de dados históricos"
         title="Séries temporais e indicadores públicos"
         description="Consulta aberta das séries históricas do município. Os filtros ficam no endereço da página, então o link pode ser compartilhado."
       />

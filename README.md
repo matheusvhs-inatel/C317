@@ -23,8 +23,8 @@ histórico se perde entre mudanças de gestão.
 
 | Serviço | URL | Hospedagem |
 |---|---|---|
-| Portal (front) | _a preencher após o primeiro deploy_ | Vercel (Hobby) — `apps/web` |
-| API (`/docs`, `/health`) | _a preencher após o primeiro deploy_ | Render (free, Docker) — `apps/api` |
+| Portal (front) | <https://observatorio-turismo-srs.vercel.app> | Vercel (Hobby) — `apps/web` |
+| API | <https://observatorio-turismo-api.onrender.com> · [`/docs`](https://observatorio-turismo-api.onrender.com/docs) · [`/health`](https://observatorio-turismo-api.onrender.com/health) | Render (free, Docker) — `apps/api` |
 
 Os dois publicam sozinhos a cada merge na `main`. O workflow
 [`Health check`](.github/workflows/health-check.yml) chama a API a cada 10 min para o free tier do
@@ -41,6 +41,8 @@ Render não hibernar e falha (com e-mail do GitHub) se a API, o banco ou o front
 - `CORS_ORIGIN_REGEX` (opcional): libera os previews da Vercel, ex.
   `^https://<projeto>-[a-z0-9-]+\.vercel\.app$`;
 - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: download dos PDFs de relatórios.
+- `JWT_SECRET`: chave aleatória exclusiva do servidor para as sessões administrativas;
+  configuração e primeira conta em [`docs/contratos/admin-auth.md`](docs/contratos/admin-auth.md).
 
 **Front (Vercel).** Add New → Project → este repositório, **Root Directory** `apps/web`, e a
 variável `NEXT_PUBLIC_API_URL` com a URL da API (Production e Preview). Sem ela o build falha de
@@ -58,6 +60,7 @@ O free tier do Render dá 750 h/mês por workspace: um serviço sempre acordado 
 
 | Documento | Conteúdo |
 |---|---|
+| [`docs/runbook.md`](docs/runbook.md) | Operação para a SMCELT: publicação, incidentes, acessos, backups, recuperação e inclusão de indicadores |
 | [`docs/arquitetura.md`](docs/arquitetura.md) | Arquitetura completa: decisão do motor analítico (ADR-001), modelo de dados, contrato da API, governança/LGPD, mapa dos milestones e riscos |
 | [`docs/casos-de-uso.md`](docs/casos-de-uso.md) | Atores, catálogo dos 14 casos de uso e descrição expandida de UC10 (publicar dados) e UC02 (filtrar indicadores) — item 2 do Milestone III |
 | [`docs/modelo-dados.md`](docs/modelo-dados.md) | Estrutura do banco: schemas `app` (OLTP) e `serving` (espelho do gold), DDL PostgreSQL e regras de estado — item 3 do Milestone III |

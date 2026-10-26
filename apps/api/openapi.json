@@ -1,0 +1,998 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Observatório do Turismo de SRS",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Indica que o processo da API está no ar.\n\nNão consulta o banco de propósito: o health check periódico serve para manter o container\nativo no free tier, e uma falha momentânea do Postgres não deve derrubar o serviço.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/indicadores": {
+      "get": {
+        "tags": [
+          "indicadores"
+        ],
+        "summary": "Listar",
+        "description": "Lista os indicadores publicados e sua fonte e metodologia.",
+        "operationId": "listar_api_v1_indicadores_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Indicador"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Api V1 Indicadores Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/series": {
+      "get": {
+        "tags": [
+          "series"
+        ],
+        "summary": "Listar",
+        "description": "Consulta a série publicada por indicador, período e setor.",
+        "operationId": "listar_api_v1_series_get",
+        "parameters": [
+          {
+            "name": "indicador",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Identificador do indicador",
+              "title": "Indicador"
+            },
+            "description": "Identificador do indicador"
+          },
+          {
+            "name": "de",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Primeiro período, inclusive",
+              "title": "De"
+            },
+            "description": "Primeiro período, inclusive"
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Último período, inclusive",
+              "title": "Ate"
+            },
+            "description": "Último período, inclusive"
+          },
+          {
+            "name": "setor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Setor a consultar",
+              "title": "Setor"
+            },
+            "description": "Setor a consultar"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PontoSerie"
+                  },
+                  "title": "Response Listar Api V1 Series Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dashboard/resumo": {
+      "get": {
+        "tags": [
+          "dashboard"
+        ],
+        "summary": "Resumo",
+        "description": "Lista os cards de resumo publicados para o dashboard.",
+        "operationId": "resumo_api_v1_dashboard_resumo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResumoCard"
+                  },
+                  "type": "array",
+                  "title": "Response Resumo Api V1 Dashboard Resumo Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meta/atualizacao": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Atualizacao",
+        "description": "Devolve a versão mais recente publicada no schema de leitura.",
+        "operationId": "atualizacao_api_v1_meta_atualizacao_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Atualizacao"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/relatorios": {
+      "get": {
+        "tags": [
+          "relatorios"
+        ],
+        "summary": "Listar",
+        "description": "Lista os relatórios publicados, com filtro opcional por ano e por tag.",
+        "operationId": "listar_api_v1_relatorios_get",
+        "parameters": [
+          {
+            "name": "ano",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ano"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tag"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Relatorio"
+                  },
+                  "title": "Response Listar Api V1 Relatorios Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/relatorios/{relatorio_id}/download": {
+      "get": {
+        "tags": [
+          "relatorios"
+        ],
+        "summary": "Download",
+        "description": "Redireciona para um link temporário do PDF no storage, que continua privado.",
+        "operationId": "download_api_v1_relatorios__relatorio_id__download_get",
+        "parameters": [
+          {
+            "name": "relatorio_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Relatorio Id"
+            }
+          }
+        ],
+        "responses": {
+          "307": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/login": {
+      "post": {
+        "tags": [
+          "autenticação"
+        ],
+        "summary": "Login",
+        "description": "Autentica um usuário ativo; credenciais incorretas recebem a mesma resposta.",
+        "operationId": "login_api_v1_admin_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/relatorios": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Enviar",
+        "description": "Recebe o PDF e os metadados; só o publisher o torna público após o pipeline.",
+        "operationId": "enviar_api_v1_admin_relatorios_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_enviar_api_v1_admin_relatorios_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelatorioRecebido"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Número e ano já cadastrados",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "PDF excede o tamanho permitido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "PDF inválido ou protegido por senha",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Falha no Storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/me": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Sessao",
+        "description": "Consulta o usuário da sessão e seu papel atual, sem expor senha ou hash.",
+        "operationId": "sessao_api_v1_admin_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublico"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Atualizacao": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "gerado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Gerado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao",
+          "gerado_em"
+        ],
+        "title": "Atualizacao",
+        "description": "Identificação da publicação mais recente."
+      },
+      "Body_enviar_api_v1_admin_relatorios_post": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Numero"
+          },
+          "ano": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 1900.0,
+            "title": "Ano"
+          },
+          "titulo": {
+            "type": "string",
+            "maxLength": 250,
+            "minLength": 1,
+            "title": "Titulo"
+          },
+          "arquivo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo",
+            "description": "PDF sem senha, até 10 MiB por padrão"
+          },
+          "resumo": {
+            "type": "string",
+            "maxLength": 5000,
+            "title": "Resumo",
+            "default": ""
+          },
+          "tags": {
+            "type": "string",
+            "title": "Tags",
+            "description": "Array JSON de temas, sem vazios ou repetições",
+            "default": "[]"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "ano",
+          "titulo",
+          "arquivo"
+        ],
+        "title": "Body_enviar_api_v1_admin_relatorios_post"
+      },
+      "ErroAutenticacao": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErroAutenticacao"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Indicador": {
+        "properties": {
+          "indicador_id": {
+            "type": "string",
+            "title": "Indicador Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "unidade": {
+            "type": "string",
+            "title": "Unidade"
+          },
+          "descricao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descricao"
+          },
+          "fonte": {
+            "type": "string",
+            "title": "Fonte"
+          },
+          "metodologia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metodologia"
+          },
+          "periodicidade": {
+            "type": "string",
+            "title": "Periodicidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indicador_id",
+          "nome",
+          "unidade",
+          "descricao",
+          "fonte",
+          "metodologia",
+          "periodicidade"
+        ],
+        "title": "Indicador",
+        "description": "Metadados de um indicador publicado."
+      },
+      "Login": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "format": "password",
+            "title": "Senha",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "senha"
+        ],
+        "title": "Login"
+      },
+      "PontoSerie": {
+        "properties": {
+          "indicador_id": {
+            "type": "string",
+            "title": "Indicador Id"
+          },
+          "periodo": {
+            "type": "string",
+            "format": "date",
+            "title": "Periodo"
+          },
+          "setor": {
+            "type": "string",
+            "title": "Setor"
+          },
+          "valor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor"
+          },
+          "fonte": {
+            "type": "string",
+            "title": "Fonte"
+          },
+          "atualizado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indicador_id",
+          "periodo",
+          "setor",
+          "valor",
+          "fonte",
+          "atualizado_em"
+        ],
+        "title": "PontoSerie",
+        "description": "Valor publicado para um indicador, período e setor."
+      },
+      "Relatorio": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "ano": {
+            "type": "integer",
+            "title": "Ano"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "resumo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resumo"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "numero",
+          "ano",
+          "titulo",
+          "resumo",
+          "tags"
+        ],
+        "title": "Relatorio",
+        "description": "Relatório publicado. O caminho do PDF no storage não é exposto: o download passa pela API."
+      },
+      "RelatorioRecebido": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "RelatorioRecebido",
+        "description": "Recebimento confirmado; a publicação pública é assíncrona pelo publisher."
+      },
+      "ResumoCard": {
+        "properties": {
+          "indicador_id": {
+            "type": "string",
+            "title": "Indicador Id"
+          },
+          "valor_atual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valor Atual"
+          },
+          "variacao_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variacao Pct"
+          },
+          "periodo_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Periodo Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "indicador_id",
+          "valor_atual",
+          "variacao_pct",
+          "periodo_ref"
+        ],
+        "title": "ResumoCard",
+        "description": "Card calculado e publicado pelo pipeline."
+      },
+      "Token": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "Token"
+      },
+      "UsuarioPublico": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "editor"
+            ],
+            "title": "Papel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "papel"
+        ],
+        "title": "UsuarioPublico"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "SessaoAdmin": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

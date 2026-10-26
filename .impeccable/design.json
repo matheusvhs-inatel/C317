@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-17T02:38:30.917611+00:00",
+  "title": "Design System: Observatório do Turismo de Santa Rita do Sapucaí",
+  "extensions": {
+    "colorMeta": {
+      "institutional-navy": {
+        "displayName": "institutional-navy",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.05657 244.29)",
+          "oklch(26% 0.05657 244.29)",
+          "oklch(38% 0.05657 244.29)",
+          "oklch(49% 0.05657 244.29)",
+          "oklch(61% 0.05657 244.29)",
+          "oklch(72% 0.05657 244.29)",
+          "oklch(84% 0.05657 244.29)",
+          "oklch(95% 0.05657 244.29)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "primary": {
+        "displayName": "primary",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.08784 244.33)",
+          "oklch(26% 0.08784 244.33)",
+          "oklch(38% 0.08784 244.33)",
+          "oklch(49% 0.08784 244.33)",
+          "oklch(61% 0.08784 244.33)",
+          "oklch(72% 0.08784 244.33)",
+          "oklch(84% 0.08784 244.33)",
+          "oklch(95% 0.08784 244.33)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "chart-blue": {
+        "displayName": "chart-blue",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.09517 243.03)",
+          "oklch(26% 0.09517 243.03)",
+          "oklch(38% 0.09517 243.03)",
+          "oklch(49% 0.09517 243.03)",
+          "oklch(61% 0.09517 243.03)",
+          "oklch(72% 0.09517 243.03)",
+          "oklch(84% 0.09517 243.03)",
+          "oklch(95% 0.09517 243.03)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "chart-fill": {
+        "displayName": "chart-fill",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.01257 236.63)",
+          "oklch(26% 0.01257 236.63)",
+          "oklch(38% 0.01257 236.63)",
+          "oklch(49% 0.01257 236.63)",
+          "oklch(61% 0.01257 236.63)",
+          "oklch(72% 0.01257 236.63)",
+          "oklch(84% 0.01257 236.63)",
+          "oklch(95% 0.01257 236.63)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "surface": {
+        "displayName": "surface",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.00342 247.86)",
+          "oklch(26% 0.00342 247.86)",
+          "oklch(38% 0.00342 247.86)",
+          "oklch(49% 0.00342 247.86)",
+          "oklch(61% 0.00342 247.86)",
+          "oklch(72% 0.00342 247.86)",
+          "oklch(84% 0.00342 247.86)",
+          "oklch(95% 0.00342 247.86)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "surface-low": {
+        "displayName": "surface-low",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.00758 241.66)",
+          "oklch(26% 0.00758 241.66)",
+          "oklch(38% 0.00758 241.66)",
+          "oklch(49% 0.00758 241.66)",
+          "oklch(61% 0.00758 241.66)",
+          "oklch(72% 0.00758 241.66)",
+          "oklch(84% 0.00758 241.66)",
+          "oklch(95% 0.00758 241.66)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "surface-container": {
+        "displayName": "surface-container",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.01260 236.63)",
+          "oklch(26% 0.01260 236.63)",
+          "oklch(38% 0.01260 236.63)",
+          "oklch(49% 0.01260 236.63)",
+          "oklch(61% 0.01260 236.63)",
+          "oklch(72% 0.01260 236.63)",
+          "oklch(84% 0.01260 236.63)",
+          "oklch(95% 0.01260 236.63)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "white": {
+        "displayName": "white",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.00000 89.88)",
+          "oklch(26% 0.00000 89.88)",
+          "oklch(38% 0.00000 89.88)",
+          "oklch(49% 0.00000 89.88)",
+          "oklch(61% 0.00000 89.88)",
+          "oklch(72% 0.00000 89.88)",
+          "oklch(84% 0.00000 89.88)",
+          "oklch(95% 0.00000 89.88)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "on-surface": {
+        "displayName": "on-surface",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.04601 244.15)",
+          "oklch(26% 0.04601 244.15)",
+          "oklch(38% 0.04601 244.15)",
+          "oklch(49% 0.04601 244.15)",
+          "oklch(61% 0.04601 244.15)",
+          "oklch(72% 0.04601 244.15)",
+          "oklch(84% 0.04601 244.15)",
+          "oklch(95% 0.04601 244.15)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "on-surface-variant": {
+        "displayName": "on-surface-variant",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.03301 246.89)",
+          "oklch(26% 0.03301 246.89)",
+          "oklch(38% 0.03301 246.89)",
+          "oklch(49% 0.03301 246.89)",
+          "oklch(61% 0.03301 246.89)",
+          "oklch(72% 0.03301 246.89)",
+          "oklch(84% 0.03301 246.89)",
+          "oklch(95% 0.03301 246.89)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "outline": {
+        "displayName": "outline",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.03143 246.72)",
+          "oklch(26% 0.03143 246.72)",
+          "oklch(38% 0.03143 246.72)",
+          "oklch(49% 0.03143 246.72)",
+          "oklch(61% 0.03143 246.72)",
+          "oklch(72% 0.03143 246.72)",
+          "oklch(84% 0.03143 246.72)",
+          "oklch(95% 0.03143 246.72)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "outline-variant": {
+        "displayName": "outline-variant",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.01446 238.03)",
+          "oklch(26% 0.01446 238.03)",
+          "oklch(38% 0.01446 238.03)",
+          "oklch(49% 0.01446 238.03)",
+          "oklch(61% 0.01446 238.03)",
+          "oklch(72% 0.01446 238.03)",
+          "oklch(84% 0.01446 238.03)",
+          "oklch(95% 0.01446 238.03)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "divider": {
+        "displayName": "divider",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.00937 242.84)",
+          "oklch(26% 0.00937 242.84)",
+          "oklch(38% 0.00937 242.84)",
+          "oklch(49% 0.00937 242.84)",
+          "oklch(61% 0.00937 242.84)",
+          "oklch(72% 0.00937 242.84)",
+          "oklch(84% 0.00937 242.84)",
+          "oklch(95% 0.00937 242.84)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "action-border": {
+        "displayName": "action-border",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.02510 238.48)",
+          "oklch(26% 0.02510 238.48)",
+          "oklch(38% 0.02510 238.48)",
+          "oklch(49% 0.02510 238.48)",
+          "oklch(61% 0.02510 238.48)",
+          "oklch(72% 0.02510 238.48)",
+          "oklch(84% 0.02510 238.48)",
+          "oklch(95% 0.02510 238.48)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "focus": {
+        "displayName": "focus",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.10319 241.15)",
+          "oklch(26% 0.10319 241.15)",
+          "oklch(38% 0.10319 241.15)",
+          "oklch(49% 0.10319 241.15)",
+          "oklch(61% 0.10319 241.15)",
+          "oklch(72% 0.10319 241.15)",
+          "oklch(84% 0.10319 241.15)",
+          "oklch(95% 0.10319 241.15)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "notice-bg": {
+        "displayName": "notice-bg",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.01422 84.58)",
+          "oklch(26% 0.01422 84.58)",
+          "oklch(38% 0.01422 84.58)",
+          "oklch(49% 0.01422 84.58)",
+          "oklch(61% 0.01422 84.58)",
+          "oklch(72% 0.01422 84.58)",
+          "oklch(84% 0.01422 84.58)",
+          "oklch(95% 0.01422 84.58)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "notice-border": {
+        "displayName": "notice-border",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.04449 89.90)",
+          "oklch(26% 0.04449 89.90)",
+          "oklch(38% 0.04449 89.90)",
+          "oklch(49% 0.04449 89.90)",
+          "oklch(61% 0.04449 89.90)",
+          "oklch(72% 0.04449 89.90)",
+          "oklch(84% 0.04449 89.90)",
+          "oklch(95% 0.04449 89.90)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "notice-text": {
+        "displayName": "notice-text",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.06371 83.77)",
+          "oklch(26% 0.06371 83.77)",
+          "oklch(38% 0.06371 83.77)",
+          "oklch(49% 0.06371 83.77)",
+          "oklch(61% 0.06371 83.77)",
+          "oklch(72% 0.06371 83.77)",
+          "oklch(84% 0.06371 83.77)",
+          "oklch(95% 0.06371 83.77)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "error": {
+        "displayName": "error",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.16128 23.87)",
+          "oklch(26% 0.16128 23.87)",
+          "oklch(38% 0.16128 23.87)",
+          "oklch(49% 0.16128 23.87)",
+          "oklch(61% 0.16128 23.87)",
+          "oklch(72% 0.16128 23.87)",
+          "oklch(84% 0.16128 23.87)",
+          "oklch(95% 0.16128 23.87)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      },
+      "error-container": {
+        "displayName": "error-container",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.02081 21.18)",
+          "oklch(26% 0.02081 21.18)",
+          "oklch(38% 0.02081 21.18)",
+          "oklch(49% 0.02081 21.18)",
+          "oklch(61% 0.02081 21.18)",
+          "oklch(72% 0.02081 21.18)",
+          "oklch(84% 0.02081 21.18)",
+          "oklch(95% 0.02081 21.18)"
+        ],
+        "rampPurpose": "Escala derivada para visualização no painel; não acrescenta tokens implementados."
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Título principal de página."
+      },
+      "title": {
+        "displayName": "title",
+        "purpose": "Título de painel."
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Descrição e leitura."
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Rótulos, datas e fontes."
+      },
+      "indicator": {
+        "displayName": "indicator",
+        "purpose": "Valores de indicadores com números tabulares."
+      }
+    },
+    "shadows": [
+      {
+        "name": "chart-tooltip",
+        "value": "0 4px 16px #17364e12",
+        "purpose": "Distinguir tooltip da série."
+      }
+    ],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "compact-identity",
+        "value": "1000px"
+      },
+      {
+        "name": "mobile",
+        "value": "767px"
+      },
+      {
+        "name": "narrow",
+        "value": "359px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Exportar dados",
+      "kind": "button",
+      "refersTo": "button-export",
+      "description": "Ação contornada para exportação.",
+      "html": "<button class=\"ds-export\">Exportar CSV</button>",
+      "css": ".ds-export{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 12px;border:1px solid #b7c8d4;border-radius:5px;color:var(--color-primary,#174f77);background:#fff;font:550 .75rem \"Inter Variable\",sans-serif}.ds-export:focus-visible{outline:3px solid #216c9b;outline-offset:4px}@media(hover:hover) and (pointer:fine){.ds-export:hover{background:var(--color-surface-low,#eef3f7)}}@media(max-width:767px){.ds-export{min-height:44px}}"
+    },
+    {
+      "name": "Tentar novamente",
+      "kind": "button",
+      "refersTo": "button-retry",
+      "description": "Recuperação de falha.",
+      "html": "<button class=\"ds-retry\">Tentar novamente</button>",
+      "css": ".ds-retry{display:inline-flex;align-items:center;min-height:44px;border:0;border-radius:8px;padding:0 16px;background:var(--color-primary,#174f77);color:white;font:600 1rem \"Inter Variable\",sans-serif}.ds-retry:focus-visible{outline:3px solid #216c9b;outline-offset:4px}"
+    },
+    {
+      "name": "Filtro",
+      "kind": "input",
+      "refersTo": "input-select",
+      "description": "Controle nativo com rótulo persistente.",
+      "html": "<label class=\"ds-label\">Período<select class=\"ds-field\"><option>Todos os períodos</option></select></label>",
+      "css": ".ds-label{display:block;color:#435b6d;font:600 .75rem \"Inter Variable\",sans-serif}.ds-field{display:block;width:100%;min-height:44px;margin-top:7px;padding:0 12px;border:1px solid var(--color-outline,#748595);border-radius:5px;background:white;color:var(--color-on-surface,#172f42);font:400 .8125rem \"Inter Variable\",sans-serif}.ds-field:disabled{opacity:.6;cursor:not-allowed}.ds-field:focus-visible{outline:3px solid #216c9b;outline-offset:4px}@media(pointer:coarse){.ds-field{font-size:1rem}}"
+    },
+    {
+      "name": "Navegação",
+      "kind": "nav",
+      "description": "Link de destino selecionado.",
+      "html": "<nav aria-label=\"Principal\"><a class=\"ds-nav\" href=\"#painel\" aria-current=\"page\">Painel de indicadores</a></nav>",
+      "css": ".ds-nav{display:inline-flex;align-items:center;min-height:52px;padding:0 4px;border-bottom:3px solid var(--color-primary,#174f77);color:var(--color-primary,#174f77);font:650 .8125rem \"Inter Variable\",sans-serif;text-decoration:none}.ds-nav:focus-visible{outline:3px solid #216c9b;outline-offset:4px}@media(hover:hover) and (pointer:fine){.ds-nav:hover{border-bottom-color:var(--color-primary,#174f77)}}"
+    },
+    {
+      "name": "Painel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Superfície analítica principal.",
+      "html": "<section class=\"ds-panel\"><h2 class=\"ds-title\">Evolução temporal</h2><p class=\"ds-caption\">Fonte e última atualização acompanham a série.</p></section>",
+      "css": ".ds-panel{padding:24px;background:white;border:1px solid var(--color-outline-variant,#d5dfe6);border-radius:8px;color:var(--color-on-surface,#172f42);font-family:\"Inter Variable\",sans-serif}.ds-title{margin:0;font-size:1.1875rem;font-weight:650;letter-spacing:-.02em}.ds-caption{margin:5px 0 0;color:var(--color-on-surface-variant,#536474);font-size:.75rem;line-height:1.6}@media(max-width:767px){.ds-panel{padding:20px 16px}}"
+    },
+    {
+      "name": "Aviso de dados",
+      "kind": "custom",
+      "description": "Identifica dados de demonstração.",
+      "html": "<aside class=\"ds-notice\"><strong>Dados simulados.</strong> Consulte a fonte antes de interpretar os indicadores.</aside>",
+      "css": ".ds-notice{padding:12px 16px;border:1px solid #e4d8b8;border-radius:6px;background:#fffaf0;color:#67532a;font:.75rem/1.65 \"Inter Variable\",sans-serif}.ds-notice strong{font-weight:650}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Anuário estatístico municipal digital",
+    "overview": "O anuário estatístico municipal digital organiza informação pública com sobriedade editorial, superfícies claras e hierarquia explícita. O navy estrutura a identidade; o azul orienta ações e séries, sem competir com os valores.\n\nA autoridade vem da legibilidade, da fonte e da data, sem brasão, selo oficial ou alegação de homologação inventados. A apresentação mantém o nome do Observatório e a parceria acadêmica Inatel/SMCELT; dados simulados continuam identificados.",
+    "keyCharacteristics": [
+      "Hierarquia editorial com navegação explícita.",
+      "Indicadores agrupados e números tabulares.",
+      "Superfícies claras, bordas discretas e profundidade contida.",
+      "Fontes, atualização e dados simulados visíveis."
+    ],
+    "rules": [],
+    "dos": [
+      "Do preservar fonte, data e aviso de dados simulados junto à leitura analítica.",
+      "Do usar números tabulares em indicadores e tabelas.",
+      "Do manter a comparação “ante período anterior” legível também no celular.",
+      "Do preservar foco visível, rótulos, estados e tabela alternativa aos gráficos."
+    ],
+    "donts": [
+      "Don't inventar brasão, selo de órgão público ou homologação.",
+      "Don't transformar dados de demonstração em aparência de publicação oficial.",
+      "Don't reduzir texto abaixo do piso observado de 0.75rem.",
+      "Don't substituir o catálogo dinâmico por indicadores fixos na interface."
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+name: c317-relatorios-test
+services:
+  banco:
+    build:
+      context: ../..
+      dockerfile: scripts/isolamento/postgres.Dockerfile
+    environment:
+      POSTGRES_DB: c317_relatorios_test
+      POSTGRES_USER: teste
+      POSTGRES_PASSWORD: teste-local-descartavel
+    command: [postgres, -c, ssl=on, -c, ssl_cert_file=/tmp/server.crt, -c, ssl_key_file=/tmp/server.key]
+    ports: ["127.0.0.1:15435:5432"]
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U teste -d c317_relatorios_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

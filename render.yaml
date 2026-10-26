@@ -39,3 +39,8 @@ services:
         sync: false
       - key: SUPABASE_STORAGE_BUCKET
         value: c317
+      # Chave aleatória de pelo menos 32 bytes, exclusiva da API (ver docs/contratos/admin-auth.md).
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRE_MINUTES
+        value: "30"

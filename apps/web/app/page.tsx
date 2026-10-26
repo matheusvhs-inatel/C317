@@ -5,9 +5,8 @@ export default function PainelPage() {
   return (
     <>
       <PageHeading
-        eyebrow="Painel de inteligência turística municipal"
-        title="Indicadores gerais da atividade turística"
-        description="Acompanhe os principais números do turismo de Santa Rita do Sapucaí."
+        title="Indicadores gerais do turismo"
+        description="Consulte os indicadores de Santa Rita do Sapucaí e acompanhe sua evolução ao longo do tempo."
       />
       <Dashboard />
     </>
