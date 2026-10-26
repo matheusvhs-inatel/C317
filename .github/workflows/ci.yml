@@ -2,7 +2,8 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    # Inclui PRs empilhados enquanto a dependência de autenticação está em revisão.
+    branches: [main, 'feat/**']
 
 permissions:
   contents: read
@@ -28,8 +29,32 @@ jobs:
         run: python -m pytest -q tests
       - name: Conferir contrato OpenAPI versionado
         run: python apps/api/scripts/exportar_openapi.py --verificar
-      - name: Testar scripts do pipeline (montagem da landing)
+      - name: Testar scripts do pipeline
         run: python -m pytest -q data/publish/tests
+
+  publicacao_relatorios:
+    name: Publicação de relatórios (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/api/requirements.txt
+      - name: Instalar dependências de teste
+        run: python -m pip install -r apps/api/requirements-dev.txt
+      - name: Subir PostgreSQL TLS descartável
+        run: docker compose -f scripts/relatorios/compose.yml up -d --build --wait
+      - name: Testar recebimento, publicação, rollback e download
+        working-directory: apps/api
+        env:
+          TEST_DATABASE_URL: postgresql://teste:teste-local-descartavel@127.0.0.1:15435/c317_relatorios_test?sslmode=require
+        run: python -m pytest -q tests/test_publicacao_relatorios.py
+      - name: Encerrar banco de teste
+        if: always()
+        run: docker compose -f scripts/relatorios/compose.yml down --volumes
 
   front:
     name: Front (contrato e tipos)

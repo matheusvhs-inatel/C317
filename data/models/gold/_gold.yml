@@ -123,7 +123,7 @@ models:
                 field: indicador_id
 
   - name: pub_versao
-    description: → serving.versao
+    description: Base do carimbo; o publisher combina o checksum com app.relatorio e gera a versão pública final
     columns:
       - name: versao
         data_tests: [unique, not_null]

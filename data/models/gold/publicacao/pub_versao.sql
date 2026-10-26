@@ -3,6 +3,8 @@
 -- dá o mesmo checksum, e qualquer mudança, inclusive só na fonte ou na metodologia de um
 -- indicador, gera um checksum novo. É o que permite ao publisher pular uma publicação sem
 -- risco de deixar metadado antigo no ar.
+-- O publisher combina este checksum com o snapshot de app.relatorio antes de compará-lo
+-- à versão pública: uma mudança apenas nos relatórios também precisa ser publicada.
 with conteudo as (
     select 'indicador' as tabela, to_json(i)::varchar as registro
     from {{ ref('pub_indicador') }} as i
