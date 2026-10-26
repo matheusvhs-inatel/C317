@@ -311,6 +311,125 @@
           }
         }
       }
+    },
+    "/api/v1/admin/login": {
+      "post": {
+        "tags": [
+          "autenticação"
+        ],
+        "summary": "Login",
+        "description": "Autentica um usuário ativo; credenciais incorretas recebem a mesma resposta.",
+        "operationId": "login_api_v1_admin_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Login"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/me": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Sessao",
+        "description": "Consulta o usuário da sessão e seu papel atual, sem expor senha ou hash.",
+        "operationId": "sessao_api_v1_admin_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioPublico"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Autenticação não configurada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -334,6 +453,19 @@
         ],
         "title": "Atualizacao",
         "description": "Identificação da publicação mais recente."
+      },
+      "ErroAutenticacao": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErroAutenticacao"
       },
       "HTTPValidationError": {
         "properties": {
@@ -405,6 +537,31 @@
         ],
         "title": "Indicador",
         "description": "Metadados de um indicador publicado."
+      },
+      "Login": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 1024,
+            "minLength": 1,
+            "format": "password",
+            "title": "Senha",
+            "writeOnly": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "senha"
+        ],
+        "title": "Login"
       },
       "PontoSerie": {
         "properties": {
@@ -554,6 +711,62 @@
         "title": "ResumoCard",
         "description": "Card calculado e publicado pelo pipeline."
       },
+      "Token": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "const": "bearer",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "Token"
+      },
+      "UsuarioPublico": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "editor"
+            ],
+            "title": "Papel"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "papel"
+        ],
+        "title": "UsuarioPublico"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -593,6 +806,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "SessaoAdmin": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
       }
     }
   }

@@ -41,6 +41,8 @@ Render não hibernar e falha (com e-mail do GitHub) se a API, o banco ou o front
 - `CORS_ORIGIN_REGEX` (opcional): libera os previews da Vercel, ex.
   `^https://<projeto>-[a-z0-9-]+\.vercel\.app$`;
 - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: download dos PDFs de relatórios.
+- `JWT_SECRET`: chave aleatória exclusiva do servidor para as sessões administrativas;
+  configuração e primeira conta em [`docs/contratos/admin-auth.md`](docs/contratos/admin-auth.md).
 
 **Front (Vercel).** Add New → Project → este repositório, **Root Directory** `apps/web`, e a
 variável `NEXT_PUBLIC_API_URL` com a URL da API (Production e Preview). Sem ela o build falha de
