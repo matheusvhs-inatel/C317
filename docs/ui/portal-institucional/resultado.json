@@ -1,0 +1,195 @@
+{
+  "ambiente": "Chrome headless, build de produção, API local fictícia; sem dispositivo físico",
+  "data": "2026-10-17T02:40:52.897Z",
+  "resultados": [
+    {
+      "viewport": "desktop",
+      "rota": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "rota": "/series",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "rota": "/relatorios",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "rota": "/metodologia",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "rota": "/sobre",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "rota": "/offline",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "check": "skip-link",
+      "passou": true
+    },
+    {
+      "check": "atalho-do-indicador-filtros-url-tabela-exportacao-json",
+      "passou": true
+    },
+    {
+      "check": "grafico-anual-barras",
+      "passou": true
+    },
+    {
+      "viewport": "mobile",
+      "rota": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "check": "foco-fora-da-barra",
+      "passou": true
+    },
+    {
+      "check": "campo-touch-16px",
+      "passou": true
+    },
+    {
+      "viewport": "mobile",
+      "rota": "/series",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "rota": "/relatorios",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "rota": "/metodologia",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "rota": "/sobre",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "rota": "/offline",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "check": "estado-vazio",
+      "violations": []
+    },
+    {
+      "check": "estado-erro",
+      "violations": []
+    },
+    {
+      "check": "texto-200-porcento",
+      "fonteAntes": 13,
+      "fonteDepois": 26,
+      "passou": true,
+      "overflow": false
+    },
+    {
+      "viewport": "estreito",
+      "rota": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "estreito",
+      "rota": "/series",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "estreito",
+      "rota": "/relatorios",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "estreito",
+      "rota": "/metodologia",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "estreito",
+      "rota": "/sobre",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "estreito",
+      "rota": "/offline",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "tablet",
+      "rota": "/",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "tablet",
+      "rota": "/series",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "tablet",
+      "rota": "/relatorios",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "tablet",
+      "rota": "/metodologia",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "tablet",
+      "rota": "/sobre",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "viewport": "tablet",
+      "rota": "/offline",
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "check": "pwa-manifesto-e-fallback-offline",
+      "passou": true
+    }
+  ],
+  "lighthouse": {
+    "accessibility": 1,
+    "best-practices": 1,
+    "seo": 1
+  },
+  "lighthouseFalhas": []
+}

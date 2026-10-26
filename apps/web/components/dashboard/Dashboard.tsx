@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import { CalendarDays, Info } from "lucide-react";
+import { formatarDataPublicacao } from "@/lib/format";
 import { ehNaoEncontrado, useApi } from "@/lib/useApi";
 import { EvolucaoTemporal } from "./EvolucaoTemporal";
 import { Carregando, Erro, Vazio } from "./Estados";
@@ -48,8 +50,12 @@ export function Dashboard() {
   const metaIndisponivel = meta.estado.status === "erro" && !ehNaoEncontrado(meta.estado.erro);
 
   return (
-    <div className="space-y-6">
-      {cards.length ? <ResumoCards cards={cards} catalogo={mapa} /> : <Vazio>Ainda não há valores de resumo publicados.</Vazio>}
+    <div className="dashboard-content">
+      {lista.some((i) => /simulad|fict[ií]ci/i.test(i.fonte)) ? <aside className="data-notice"><Info size={18} aria-hidden /><p><strong>Dados de demonstração.</strong> Esta base inclui dados simulados. Consulte a fonte de cada indicador.</p></aside> : null}
+      <section aria-labelledby="titulo-panorama">
+        <div className="section-heading"><div><h2 id="titulo-panorama">Panorama do município</h2><p>Último valor disponível para cada indicador.</p></div><p className="publication-date"><CalendarDays size={15} aria-hidden />Atualização: {formatarDataPublicacao(dadosMeta?.gerado_em)}</p></div>
+        {cards.length ? <ResumoCards cards={cards} catalogo={mapa} /> : <Vazio>Ainda não há valores de resumo publicados.</Vazio>}
+      </section>
       <EvolucaoTemporal catalogo={lista} inicial={(cards[0] ?? { indicador_id: lista[0].indicador_id }).indicador_id} meta={dadosMeta} />
       {metaIndisponivel ? (
         <p className="text-xs text-on-surface-variant">A data da última atualização não pôde ser consultada agora.</p>

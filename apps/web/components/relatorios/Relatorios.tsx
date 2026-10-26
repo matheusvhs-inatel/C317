@@ -6,7 +6,7 @@ import { urlDaApi } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 
-const campo = "min-h-11 w-full rounded-lg border border-outline bg-white px-3 text-sm text-on-surface";
+const campo = "field-control";
 
 export function Relatorios() {
   const [ano, setAno] = useState("");
@@ -28,8 +28,8 @@ export function Relatorios() {
 
   return (
     <div className="space-y-6">
-      <form className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => e.preventDefault()} aria-label="Filtros">
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+      <form className="report-filters grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={(e) => e.preventDefault()} aria-label="Filtros">
+        <label className="field-label">
           Ano
           <select className={campo} value={ano} onChange={(e) => setAno(e.target.value)}>
             <option value="">Todos os anos</option>
@@ -38,7 +38,7 @@ export function Relatorios() {
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           Tema
           <select className={campo} value={tag} onChange={(e) => setTag(e.target.value)}>
             <option value="">Todos os temas</option>
@@ -76,8 +76,8 @@ export function Relatorios() {
             </p>
             <ul className="space-y-3">
               {lista.estado.dados.map((r) => (
-                <li key={r.id} className="flex flex-col gap-4 rounded-xl border border-outline-variant bg-white p-4 md:flex-row md:items-center md:p-5">
-                  <FileText aria-hidden className="hidden size-8 shrink-0 text-secondary md:block" />
+                <li key={r.id} className="report-row">
+                  <FileText aria-hidden className="report-file size-7" />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <p className="text-xs font-semibold uppercase tracking-wide text-secondary">
                       Nº {r.numero} · {r.ano}
@@ -87,7 +87,7 @@ export function Relatorios() {
                     {r.tags.length ? (
                       <ul aria-label="Temas" className="flex flex-wrap gap-1.5 pt-1">
                         {r.tags.map((t) => (
-                          <li key={t} className="rounded-full bg-surface-container px-2.5 py-0.5 text-xs text-on-surface-variant">{t}</li>
+                          <li key={t} className="rounded bg-surface-container px-2.5 py-0.5 text-xs text-on-surface-variant">{t}</li>
                         ))}
                       </ul>
                     ) : null}
@@ -96,7 +96,7 @@ export function Relatorios() {
                     href={urlDaApi(`/relatorios/${r.id}/download`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-white"
+                    className="report-download"
                   >
                     <Download aria-hidden className="size-4" />
                     Baixar PDF

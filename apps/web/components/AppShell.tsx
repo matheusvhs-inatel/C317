@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Ir para o conteúdo
       </a>
       <Header />
-      <main id="conteudo" className="mx-auto min-h-[60dvh] max-w-6xl px-4 pt-6 md:px-6">
+      <main id="conteudo" tabIndex={-1} className="portal-container portal-main">
         {children}
       </main>
       <Footer />
