@@ -1,10 +1,13 @@
 """Configuração da API, lida de variáveis de ambiente ou do arquivo `.env`."""
 
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
     # O padrão aponta para o Postgres local de desenvolvimento, para a API subir sem `.env`.
     database_url: str = "postgresql://postgres:postgres@localhost:5432/otsrs"
@@ -19,6 +22,18 @@ class Settings(BaseSettings):
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_storage_bucket: str = "c317"
+
+    # Sem chave configurada, só a autenticação fica indisponível; o portal segue público.
+    jwt_secret: SecretStr = SecretStr("")
+    jwt_expire_minutes: int = Field(default=30, ge=1, le=120)
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def validar_chave_jwt(cls, valor: SecretStr) -> SecretStr:
+        chave = valor.get_secret_value()
+        if chave and len(chave.encode("utf-8")) < 32:
+            raise ValueError("JWT_SECRET deve ter pelo menos 32 bytes")
+        return valor
 
     @property
     def sqlalchemy_url(self) -> str:

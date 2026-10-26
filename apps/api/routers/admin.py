@@ -1,0 +1,29 @@
+"""Router protegido do painel; registrar aqui as futuras rotas administrativas."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Response
+
+from dependencies import exigir_editor
+from models.usuario import Usuario
+from schemas.auth import ErroAutenticacao, UsuarioPublico
+
+router = APIRouter(dependencies=[Depends(exigir_editor)], tags=["admin"])
+
+
+@router.get(
+    "/me",
+    response_model=UsuarioPublico,
+    responses={
+        401: {"model": ErroAutenticacao, "description": "Sessão inválida ou expirada"},
+        403: {"model": ErroAutenticacao, "description": "Permissão insuficiente"},
+        503: {"model": ErroAutenticacao, "description": "Autenticação não configurada"},
+    },
+)
+def sessao(
+    resposta: Response,
+    usuario: Annotated[Usuario, Depends(exigir_editor)],
+):
+    """Consulta o usuário da sessão e seu papel atual, sem expor senha ou hash."""
+    resposta.headers["Cache-Control"] = "no-store"
+    return usuario
