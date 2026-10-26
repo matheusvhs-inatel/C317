@@ -1,0 +1,51 @@
+name: c317-isolamento
+services:
+  banco:
+    build:
+      context: ../..
+      dockerfile: scripts/isolamento/postgres.Dockerfile
+    environment:
+      POSTGRES_DB: isolamento
+      POSTGRES_USER: teste
+      POSTGRES_PASSWORD: teste-local-descartavel
+    command: [postgres, -c, ssl=on, -c, ssl_cert_file=/tmp/server.crt, -c, ssl_key_file=/tmp/server.key]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U teste -d isolamento"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data
+  api:
+    build: ../../apps/api
+    environment:
+      DATABASE_URL: postgresql://teste:teste-local-descartavel@banco:5432/isolamento?sslmode=require
+      CORS_ORIGINS: '["http://127.0.0.1:18080"]'
+    ports: ["127.0.0.1:18081:8000"]
+    depends_on:
+      banco:
+        condition: service_healthy
+  portal:
+    build:
+      context: ../..
+      dockerfile: scripts/isolamento/portal.Dockerfile
+    ports: ["127.0.0.1:18080:3000"]
+  verificar:
+    build:
+      context: ../..
+      dockerfile: scripts/isolamento/verificar.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://teste:teste-local-descartavel@banco:5432/isolamento?sslmode=require
+      DBT_PROFILES_DIR: /repo/data
+      DBT_USE_COLORS: "false"
+      API_URL: http://api:8000
+      PORTAL_URL: http://portal:3000
+    volumes:
+      - ../../docs/milestones/m7-isolamento:/evidencias
+    depends_on:
+      banco:
+        condition: service_healthy
+      api:
+        condition: service_started
+      portal:
+        condition: service_started

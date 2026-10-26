@@ -1,7 +1,7 @@
 """Acesso ao Supabase Storage pela API REST, sem SDK, como em scripts/check_infra.py."""
 
 import json
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
@@ -9,6 +9,49 @@ from config import settings
 
 # Tempo de validade do link de download. Curto, porque o link é gerado a cada clique.
 EXPIRACAO_SEGUNDOS = 300
+
+
+class StorageError(RuntimeError):
+    """Falha de Storage sem corpo da resposta, chave ou URL nos logs."""
+
+
+def _escrever_objeto(caminho: str, conteudo: bytes, *, remover: bool = False) -> None:
+    if not settings.supabase_url or not settings.supabase_service_role_key:
+        raise StorageError("Storage não configurado")
+    base = settings.supabase_url.rstrip("/")
+    bucket = quote(settings.supabase_storage_bucket, safe="")
+    url = f"{base}/storage/v1/object/{bucket}"
+    if not remover:
+        url += "/" + quote(caminho, safe="/")
+    chave = settings.supabase_service_role_key
+    requisicao = Request(
+        url,
+        data=json.dumps({"prefixes": [caminho]}).encode() if remover else conteudo,
+        headers={
+            "apikey": chave,
+            "Authorization": f"Bearer {chave}",
+            "Content-Type": "application/json" if remover else "application/pdf",
+            "x-upsert": "false",
+        },
+        method="DELETE" if remover else "POST",
+    )
+    try:
+        with urlopen(requisicao, timeout=30):
+            pass
+    except HTTPError as erro:
+        raise StorageError(f"Storage respondeu HTTP {erro.code}") from None
+    except (URLError, TimeoutError, OSError):
+        raise StorageError("Storage indisponível") from None
+
+
+def gravar_pdf(caminho: str, conteudo: bytes) -> None:
+    """Cria o objeto privado; nunca sobrescreve um PDF já existente."""
+    _escrever_objeto(caminho, conteudo)
+
+
+def remover_pdf(caminho: str) -> None:
+    """Compensa uma gravação confirmada quando o banco recusa o recebimento."""
+    _escrever_objeto(caminho, b"", remover=True)
 
 
 def url_assinada(caminho: str) -> str:

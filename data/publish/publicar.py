@@ -11,21 +11,24 @@ Proteções:
   apagaria todo o conteúdo do portal.
 - Checksum igual ao da última versão publicada → nada a fazer (a não ser com --forcar).
 
-serving.relatorio fica de fora até existir a publicação de relatórios pelo painel (UC08, #35):
-ele espelha app.relatorio, que ainda não tem conteúdo, e espelhá-lo agora apagaria o relatório
-de exemplo do seed.
+serving.relatorio espelha um snapshot de app.relatorio na mesma transação. O checksum final
+combina o checksum do gold com esse snapshot, inclusive quando só os relatórios mudaram.
 
 Precisa de DATABASE_URL. Nunca imprime a URL: erros do driver saem só com o tipo da exceção.
 """
 
 import argparse
+import hashlib
+import json
 import os
 import re
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Literal
 
-import duckdb
 import psycopg
+from psycopg.types.json import Jsonb
 
 # (tabela em serving, tabela no gold). A ordem é a de carga: indicador antes de serie e
 # resumo_card, que têm FK para ele. As colunas são as mesmas dos dois lados — o teste
@@ -35,9 +38,12 @@ TABELAS = [
     ("serie", "pub_serie"),
     ("resumo_card", "pub_resumo_cards"),
 ]
+COLUNAS_RELATORIO = ("id", "numero", "ano", "titulo", "resumo", "tags", "url_pdf")
 
 
 def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], tuple]:
+    import duckdb
+
     with duckdb.connect(str(caminho), read_only=True) as gold:
         dados = {}
         for destino, origem in TABELAS:
@@ -49,22 +55,42 @@ def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], t
 
 def exportar_quarentena(caminho_duckdb: Path, destino: Path) -> int:
     """Linhas barradas no silver, para anexar ao run e o gestor ver o que corrigir."""
+    import duckdb
+
     destino.parent.mkdir(parents=True, exist_ok=True)
     with duckdb.connect(str(caminho_duckdb), read_only=True) as gold:
         gold.sql(f"copy (select * from silver.silver_quarentena order by tipo, _arquivo) to '{destino}' (header)")
         return gold.sql("select count(*) from silver.silver_quarentena").fetchone()[0]
 
 
-def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> bool:
-    """Substitui o conteúdo de serving numa transação. Devolve False se nada mudou."""
+def checksum_publicacao(checksum_gold: str, relatorios: list[tuple]) -> str:
+    """Hash determinístico dos metadados públicos e do caminho de cada PDF privado."""
+    conteudo = json.dumps(
+        {"gold": checksum_gold, "relatorios": relatorios},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    )
+    return hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
+
+
+def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Literal[False]:
+    """Substitui serving atomicamente. Devolve a versão publicada ou False se nada mudou."""
     # psycopg: o bloco `with` faz commit no fim e rollback em qualquer exceção.
     # Mesmos parâmetros do scripts/check_infra.py e da API: o pooler do Supabase exige TLS, e um
     # timeout evita que o job fique preso numa conexão que não completa.
     with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as conn, conn.cursor() as cur:
+        # Protege também execuções locais concorrentes, além do concurrency do workflow.
+        cur.execute("SELECT pg_advisory_xact_lock(31735)")
+        cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)}, publicado_por FROM app.relatorio ORDER BY id")
+        origem_relatorios = cur.fetchall()
+        relatorios = [linha[:-1] for linha in origem_relatorios]
+        autores = {linha[0]: linha[-1] for linha in origem_relatorios}
+        checksum = checksum_publicacao(versao[3], relatorios)
         cur.execute("SELECT checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
         atual = cur.fetchone()
-        if atual and atual[0] == versao[3] and not forcar:
+        if atual and atual[0] == checksum and not forcar:
             return False
+        cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)} FROM serving.relatorio")
+        relatorios_anteriores = {linha[0]: linha for linha in cur.fetchall()}
 
         for tabela, _ in reversed(TABELAS):  # FKs: apaga quem referencia primeiro
             cur.execute(f"DELETE FROM serving.{tabela}")
@@ -74,11 +100,28 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> bool:
                 for linha in linhas:
                     copia.write_row(linha)
 
+        cur.execute("DELETE FROM serving.relatorio")
+        with cur.copy(f"COPY serving.relatorio ({', '.join(COLUNAS_RELATORIO)}) FROM STDIN") as copia:
+            for linha in relatorios:
+                copia.write_row(linha)
+
+        agora = datetime.now(timezone.utc)
+        versao_publicada = f"{agora:%Y%m%d%H%M%S%f}-{checksum[:12]}"
         cur.execute(
             "INSERT INTO serving.versao (versao, gerado_em, linhas, checksum) VALUES (%s, %s, %s, %s)",
-            versao,
+            (versao_publicada, agora, versao[2], checksum),
         )
-    return True
+        for linha in relatorios:
+            if relatorios_anteriores.get(linha[0]) == linha:
+                continue
+            cur.execute(
+                """INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
+                   VALUES (%s, 'publicou', 'relatorio', %s, %s)""",
+                (autores[linha[0]], str(linha[0]), Jsonb({
+                    "versao": versao_publicada, "numero": linha[1], "ano": linha[2],
+                })),
+            )
+    return versao_publicada
 
 
 def main() -> None:
@@ -101,10 +144,11 @@ def main() -> None:
     if not os.environ.get("DATABASE_URL"):
         raise RuntimeError("variável DATABASE_URL não configurada")
     dsn = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
-    if publicar(dsn, dados, versao, args.forcar):
-        print(f"Publicado: versão {versao[0]} ({resumo})")
+    versao_publicada = publicar(dsn, dados, versao, args.forcar)
+    if versao_publicada:
+        print(f"Publicado: versão {versao_publicada} ({resumo})")
     else:
-        print(f"Nada a publicar: checksum igual ao da versão em serving ({versao[3][:8]})")
+        print("Nada a publicar: conteúdo do gold e dos relatórios igual ao da versão em serving")
 
 
 def mascarar(mensagem: str) -> str:

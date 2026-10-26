@@ -24,6 +24,29 @@ já libera `http://localhost:3000`.
 | `npm run build` | build de produção |
 | `npm run start` | serve o build de produção em `http://localhost:3000` |
 | `npm run typecheck` | checagem de tipos (`tsc --noEmit`) |
+| `npm run api:gerar` | regenera o contrato e os tipos da API (ver abaixo) |
+
+## Contrato com a API
+
+O OpenAPI da API é a fonte da verdade entre front e back. Ele fica versionado em
+`apps/api/openapi.json`, e os tipos do front em `lib/api-schema.d.ts` são gerados a partir dele
+com [openapi-typescript](https://openapi-ts.dev). `useApi("/series", { indicador })` deduz pela
+rota o tipo da resposta e dos parâmetros, então rota, filtro ou campo inexistente quebra o
+`typecheck` em vez de quebrar a tela.
+
+Quando um schema ou endpoint da API mudar:
+
+```bash
+npm run api:gerar     # = api:contrato (exporta o OpenAPI com a .venv de apps/api) + api:tipos
+npm run typecheck     # aponta as telas que precisam acompanhar a mudança
+```
+
+Commite `apps/api/openapi.json` e `lib/api-schema.d.ts` junto com a mudança. O CI falha se
+algum dos dois estiver desatualizado. Não edite `lib/api-schema.d.ts` à mão. Para dar nome
+curto a um modelo, use `lib/types.ts`.
+
+A URL base vem de `NEXT_PUBLIC_API_URL` (padrão `http://localhost:8000`). Ela é fixada no build:
+na Vercel, mudar a variável exige um novo deploy.
 
 ## Estrutura
 
@@ -36,7 +59,10 @@ app/                  rotas (App Router)
 components/           Header, Footer, NavLinks (top e bottom nav), PageHeading, ExportarDados
 components/GraficoSerie.tsx  gráfico + tabela de uma série e rodapé de fonte/atualização (painel e séries)
 components/series/    consulta de séries com filtros na URL (UC02 — issue #21)
-lib/api.ts            cliente da API (NEXT_PUBLIC_API_URL + /api/v1)
+lib/api.ts            cliente da API tipado pelo contrato (NEXT_PUBLIC_API_URL + /api/v1)
+lib/api-schema.d.ts   tipos gerados de apps/api/openapi.json (npm run api:tipos)
+lib/types.ts          nomes curtos dos modelos do contrato (Indicador, PontoSerie…)
+lib/useApi.ts         hook de consulta com estados carregando/erro/ok
 lib/nav.ts            itens de navegação
 lib/exportar.ts       geração dos arquivos CSV/JSON de um gráfico (UC03)
 public/sw.js          service worker

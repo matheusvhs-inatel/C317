@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { rotuloSetor } from "@/lib/format";
-import type { Atualizacao, Indicador, PontoSerie } from "@/lib/types";
+import type { Atualizacao, Indicador } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { ExportarDados } from "@/components/ExportarDados";
 import { FonteAtualizacao, GraficoSerie, pontosDoGrafico, ultimaAtualizacao } from "@/components/GraficoSerie";
@@ -15,7 +15,7 @@ const JANELAS = [
 ];
 
 const campo =
-  "min-h-11 w-full rounded-lg border border-outline-variant bg-white px-3 text-sm text-on-surface";
+  "field-control";
 
 export function EvolucaoTemporal({
   catalogo,
@@ -30,7 +30,7 @@ export function EvolucaoTemporal({
   const [setorEscolhido, setSetorEscolhido] = useState("total");
   const [janela, setJanela] = useState("todo");
   const ind = catalogo.find((i) => i.indicador_id === indicadorId) ?? catalogo[0];
-  const { estado, recarregar } = useApi<PontoSerie[]>("/series", { indicador: ind.indicador_id });
+  const { estado, recarregar } = useApi("/series", { indicador: ind.indicador_id });
 
   const pontos = useMemo(() => (estado.status === "ok" ? estado.dados : []), [estado]);
   const setores = useMemo(() => {
@@ -49,11 +49,11 @@ export function EvolucaoTemporal({
   const atualizadoEm = ultimaAtualizacao(meta?.gerado_em, pontos);
 
   return (
-    <section aria-labelledby="titulo-evolucao" className="rounded-xl border border-outline-variant bg-white p-4 md:p-6">
-      <h2 id="titulo-evolucao" className="text-xl font-semibold">Evolução temporal</h2>
+    <section aria-labelledby="titulo-evolucao" className="institutional-panel">
+      <div className="chart-heading"><div><h2 id="titulo-evolucao">Evolução temporal</h2><p>Compare os períodos e consulte os valores da série.</p></div></div>
 
-      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+      <div className="filter-grid">
+        <label className="field-label">
           Indicador
           <select className={campo} value={ind.indicador_id} onChange={(e) => { setIndicadorId(e.target.value); setSetorEscolhido("total"); }}>
             {catalogo.map((i) => (
@@ -61,7 +61,7 @@ export function EvolucaoTemporal({
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           Setor
           <select className={campo} value={setor} onChange={(e) => setSetorEscolhido(e.target.value)} disabled={setores.length <= 1}>
             {(setores.length ? setores : ["total"]).map((s) => (
@@ -69,7 +69,7 @@ export function EvolucaoTemporal({
             ))}
           </select>
         </label>
-        <label className="space-y-1 text-xs font-semibold text-on-surface-variant">
+        <label className="field-label">
           Período
           <select className={campo} value={janela} onChange={(e) => setJanela(e.target.value)}>
             {JANELAS.map((j) => (
@@ -93,7 +93,7 @@ export function EvolucaoTemporal({
         </div>
       )}
 
-      <div className="mt-4">
+      <div className="chart-area">
         {estado.status === "carregando" ? (
           <Carregando rotulo="Carregando série histórica" className="h-72" />
         ) : estado.status === "erro" ? (
