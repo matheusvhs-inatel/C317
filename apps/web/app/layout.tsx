@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { BottomNav } from "@/components/NavLinks";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { AppShell } from "@/components/AppShell";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 import "./globals.css";
 
@@ -26,25 +24,13 @@ export const viewport: Viewport = {
   themeColor: "#17364e",
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
-        <a
-          href="#conteudo"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2"
-        >
-          Ir para o conteúdo
-        </a>
-        <Header />
-        <main id="conteudo" tabIndex={-1} className="portal-container portal-main">
-          {children}
-        </main>
-        <Footer />
-        <BottomNav />
+        <AppShell>{children}</AppShell>
         <ServiceWorkerRegister />
       </body>
     </html>

@@ -179,3 +179,9 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
 .chart-caption { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 0.75rem; color: #536474; margin-bottom: 16px; }
 .chart-caption > span:first-child { display: inline-flex; align-items: center; gap: 8px; color: #274358; font-weight: 550; }
 .chart-key { display: inline-block; width: 18px; height: 3px; flex-shrink: 0; background: #24638f; }
+
+/* Gradiente herdado da identidade anterior, ainda usado pelo painel admin (#93).
+   A camada escura garante contraste AA dos textos pequenos em toda a faixa. */
+.bg-brand-gradient {
+  background-image: linear-gradient(#0004, #0004), linear-gradient(90deg, #0a4aad 0%, #6c5ce0 55%, #c750d6 100%);
+}

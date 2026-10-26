@@ -8,7 +8,7 @@ Supabase, secrets ou interrupção de workflows da equipe.
 
 1. Migrações Alembic → `dbt build` com fixtures → publisher: 25 linhas em `serving.serie`.
 2. Um modelo dbt consultando tabela inexistente falha. O publisher não é executado.
-3. Um processo real de `dbt build` é interrompido com SIGTERM.
+3. Um processo real de `dbt build` é interrompido com SIGTERM após concluir pelo menos um modelo; o log registra os modelos iniciados e concluídos antes da interrupção.
 4. Uma publicação com FK inválida falha no COPY, depois dos DELETEs da transação; há rollback.
 5. A reexecução com checksum igual não cria outra publicação.
 
@@ -18,7 +18,7 @@ e `/series` continuam respondendo HTTP 200. As respostas mantêm versão, valore
 última atualização. O banco fica disponível: o teste derruba o processamento, não o serving.
 
 Resultado: **PASS nos cinco cenários**. No navegador após os testes, desktop e mobile ainda
-mostram a versão `20261016204013-ae2e7279` e a tabela do gráfico (475 e 493 vínculos nas fixtures).
+mostram a versão `20261017021135-ae2e7279` e a tabela do gráfico (475 e 493 vínculos nas fixtures).
 
 - [Saídas das etapas reais](execucao.log).
 - [Respostas antes/depois e hash](resultado.json).

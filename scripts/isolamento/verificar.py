@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -66,6 +67,10 @@ def main():
     executar(["dbt", "build", "--vars", '{"landing_path":"fixtures/landing"}'], ROOT / "data")
     executar([sys.executable, "data/publish/publicar.py", "--duckdb", "data/target/observatorio.duckdb"])
     antes = estado()
+    # Os cenários posteriores do publisher usam o gold concluído, mesmo se uma interrupção
+    # deixar a nova tentativa de processamento sem banco analítico legível.
+    gold_concluido = Path("/tmp/gold-concluido.duckdb")
+    shutil.copyfile(ROOT / "data/target/observatorio.duckdb", gold_concluido)
     registrar("PASS: publicação real de fixtures; API e portal respondem HTTP 200")
 
     # Uma falha real de modelo impede a etapa de publicação, como no workflow.
@@ -81,23 +86,33 @@ def main():
     # Interrompe um processo analítico real. A API e o portal são outros serviços.
     with (OUT / "processo-interrompido.log").open("w") as log:
         processo = subprocess.Popen(["dbt", "build", "--vars", '{"landing_path":"fixtures/landing"}'], cwd=ROOT / "data", stdout=log, stderr=log)
-        time.sleep(.3)
-        assert processo.poll() is None, "Processo já encerrou antes da interrupção"
-        processo.terminate()
         try:
+            limite = time.monotonic() + 60
+            while "OK created" not in (OUT / "processo-interrompido.log").read_text():
+                if processo.poll() is not None or time.monotonic() > limite:
+                    raise AssertionError("Nenhum modelo concluído antes da interrupção")
+                time.sleep(.02)
+            assert processo.poll() is None, "Processo já encerrou antes da interrupção"
+            processo.terminate()
             codigo = processo.wait(timeout=10)
         except subprocess.TimeoutExpired:
             processo.kill()
             codigo = processo.wait(timeout=10)
+        finally:
+            if processo.poll() is None:
+                processo.kill()
+                processo.wait(timeout=10)
         assert codigo != 0
     assert estado() == antes
-    registrar("PASS: processo dbt interrompido; versão, valores, fontes e atualização preservados")
+    registrar("PASS: dbt interrompido após concluir um modelo; versão, valores, fontes e atualização preservados")
+    interrupcao = OUT / "processo-interrompido.log"
+    interrupcao.write_text("\n".join(linha.rstrip() for linha in interrupcao.read_text().splitlines()) + "\n")
 
     # Também cobre falha depois de o publisher apagar o conteúdo dentro da transação.
     spec = importlib.util.spec_from_file_location("publisher_isolamento", ROOT / "data/publish/publicar.py")
     publisher = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(publisher)
-    dados, versao = publisher.ler_gold(ROOT / "data/target/observatorio.duckdb")
+    dados, versao = publisher.ler_gold(gold_concluido)
     invalidos = copy.deepcopy(dados)
     colunas, linhas = invalidos["serie"]
     primeira = list(linhas[0])
@@ -117,8 +132,7 @@ def main():
     assert estado() == antes
     registrar("PASS: reexecução com checksum igual não republica")
 
-    resultado = {"data_utc": datetime.now(timezone.utc).isoformat(), "ambiente": "Docker local descartável; sem Supabase ou secrets", "cenarios": LOG[0::1], "antes": antes, "depois": depois, "hash_respostas": hashlib.sha256(json.dumps(antes, sort_keys=True).encode()).hexdigest(), "status": "PASS"}
-    resultado["cenarios"] = [x for x in LOG if x.startswith("PASS:")]
+    resultado = {"data_utc": datetime.now(timezone.utc).isoformat(), "ambiente": "Docker local descartável; sem Supabase ou secrets", "cenarios": [x for x in LOG if x.startswith("PASS:")], "antes": antes, "depois": depois, "hash_respostas": hashlib.sha256(json.dumps(antes, sort_keys=True).encode()).hexdigest(), "status": "PASS"}
     (OUT / "resultado.json").write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -126,4 +140,4 @@ if __name__ == "__main__":
     try:
         main()
     finally:
-        (OUT / "execucao.log").write_text("\n".join(LOG))
+        (OUT / "execucao.log").write_text("\n".join(linha.rstrip() for linha in "\n".join(LOG).splitlines()) + "\n")

@@ -11,11 +11,9 @@ administrativo e espelhamento de relatórios). Não contém credenciais reais.
 - Fluxo de publicação e rollback conferido em `data/publish/publicar.py`.
 - Formatos de planilha, precedência dos uploads e expansão de indicadores conferidos em
   `data/README.md`; o guia orienta alterar seed e cálculo, nunca inserir manualmente em serving.
-- Localização das contas e secrets conferida no repositório; URLs de produção continuam
-  pendentes. O guia não inventa contatos nem promete backups agendados.
-- Documentação oficial de backups e changelog do Supabase consultados em 16/10/2026. Não há
-  uso de ltree, btree_gist ou cifragem pgcrypto neste procedimento; o alerta de upgrade
-  15.19/17.11 não exige alteração deste roteiro.
+- Localização das contas e secrets conferida no repositório; URLs de produção estão
+  na seção No ar do README (#83). O guia não inventa contatos nem promete backups agendados.
+- Documentação oficial de backups e changelog do Supabase consultados em 16/10/2026.
 
 ## Ensaio de restauração
 

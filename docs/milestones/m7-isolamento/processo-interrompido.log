@@ -1,0 +1,19 @@
+02:11:39  Running with dbt=1.12.5
+02:11:39  Registered adapter: duckdb=1.11.0
+02:11:39  Unable to do partial parsing because config vars, config profile, or config target have changed
+02:11:40  Found 24 models, 84 data tests, 3 seeds, 513 macros
+02:11:40
+02:11:40  Concurrency: 4 threads (target='dev')
+02:11:40
+02:11:40  1 of 111 START sql table model bronze.bronze_emprego ........................... [RUN]
+02:11:40  2 of 111 START sql table model bronze.bronze_empresas .......................... [RUN]
+02:11:40  3 of 111 START sql table model bronze.bronze_fluxo ............................. [RUN]
+02:11:40  4 of 111 START sql table model bronze.bronze_hospedagem ........................ [RUN]
+02:11:40  2 of 111 OK created sql table model bronze.bronze_empresas ..................... [OK in 0.07s]
+02:11:40  1 of 111 OK created sql table model bronze.bronze_emprego ...................... [OK in 0.07s]
+02:11:40  5 of 111 START seed file main.cnae_setor ....................................... [RUN]
+02:11:40  4 of 111 OK created sql table model bronze.bronze_hospedagem ................... [OK in 0.07s]
+02:11:40  6 of 111 START seed file main.indicadores ...................................... [RUN]
+02:11:40  7 of 111 START seed file main.setores .......................................... [RUN]
+/usr/local/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 2 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
