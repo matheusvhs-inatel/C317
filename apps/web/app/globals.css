@@ -73,9 +73,10 @@ button, a, select, input, textarea, summary {
   touch-action: manipulation;
 }
 
-select, input, textarea {
-  min-width: 0;
-  border-color: var(--color-outline);
+@layer base {
+  select, input, textarea {
+    min-width: 0;
+  }
 }
 
 @media (pointer: coarse) {

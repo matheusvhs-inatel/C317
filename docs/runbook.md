@@ -10,8 +10,7 @@ portal do ar nem substituir os números por uma publicação incompleta. Confira
 e a última atualização abaixo dos gráficos. A base atual é identificada como simulada;
 não apresente esses números como estatísticas oficiais do município.
 
-As URLs de produção devem constar na seção **No ar** do [README](../README.md). Na revisão
-deste guia elas ainda estavam por preencher: siga a #25 para acompanhar o primeiro deploy.
+As URLs de produção estão na seção **No ar** do [README](../README.md).
 Os serviços de API e front são configurados em contas distintas; secrets do GitHub não são
 copiados automaticamente para a hospedagem.
 
@@ -66,6 +65,10 @@ o suporte; não distribua a chave de servidor como alternativa.
 | Toda a API está fora | Suporte verifica logs da hospedagem, configuração do banco e último deploy. Acesso ao portal sozinho não comprova saúde da API. |
 | Publicação incorreta concluída | Suspenda novos envios, registre o problema e corrija pela origem. Não apague `app.*`, a landing ou versões para “voltar”. |
 
+O workflow **Health check** (`.github/workflows/health-check.yml`) consulta a API, a data da
+publicação e o portal a cada dez minutos. Consulte seu histórico para identificar o início da
+falha e confira as notificações do GitHub.
+
 Para solicitar suporte, informe horário, tela/arquivo, resultado esperado, versão mostrada e
 link do run. Anexe print sem senha, token, dados pessoais ou URL assinada. Não copie `.env`.
 Se não houver responsável de plantão definido, abra uma issue no repositório e atribua à
@@ -87,6 +90,10 @@ Secrets and variables → Actions**: `DATABASE_URL`, `SUPABASE_URL` e
 `S3_SECRET_ACCESS_KEY`; não são necessárias para o publisher atual. Na hospedagem da API,
 configure os valores equivalentes e CORS. No front, `NEXT_PUBLIC_API_URL` é pública;
 nenhuma chave privilegiada pode ter prefixo `NEXT_PUBLIC_`.
+
+Além dos secrets, preserve as variáveis de Actions: `SUPABASE_STORAGE_BUCKET`,
+`STORAGE_LANDING_PREFIX`, `STORAGE_REPORTS_PREFIX`, `STORAGE_DELTA_PREFIX`, `API_URL` e
+`FRONT_URL`. Sem `API_URL`, o Health check não executa.
 
 Ao trocar de equipe, conceda acesso às contas existentes, teste com os sucessores e depois
 remova os acessos de quem saiu. Se uma credencial vazou, o administrador deve revogá-la,
@@ -163,7 +170,7 @@ A API e o front leem o catálogo genericamente. Não insira somente uma linha em
 
 ## Conferência periódica
 
-Diariamente: última atualização, estado do último pipeline e sucesso do backup.
+Diariamente: Health check verde, última atualização, estado do último pipeline e sucesso do backup.
 Semanalmente: workflow **Validar infraestrutura**, download de um PDF e revisão de incidentes.
 Mensalmente e antes da troca de gestão: ensaio de restauração, revisão de acessos e conferência
 das contas/contatos privados. Após mudança de versão, revalide este guia e os links do README.
