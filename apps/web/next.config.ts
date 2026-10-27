@@ -8,6 +8,9 @@ if (process.env.VERCEL && !process.env.NEXT_PUBLIC_API_URL) {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   async headers() {
     return [
       {
