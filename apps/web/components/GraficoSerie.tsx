@@ -54,12 +54,12 @@ export function GraficoSerie({ ind, dados }: { ind: Indicador; dados: PontoGrafi
           {ind.periodicidade === "anual" ? (
             <BarChart {...comum}>
               {eixos}
-              <Bar dataKey="valor" fill="#24638f" radius={[3, 3, 0, 0]} maxBarSize={72} isAnimationActive={false} />
+              <Bar dataKey="valor" fill="var(--color-chart-violet)" radius={[3, 3, 0, 0]} maxBarSize={72} isAnimationActive={false} />
             </BarChart>
           ) : (
             <AreaChart {...comum}>
               {eixos}
-              <Area type="linear" dataKey="valor" stroke="#24638f" strokeWidth={2.2} fill="#e7f0f6" dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
+              <Area type="linear" dataKey="valor" stroke="var(--color-chart-violet)" strokeWidth={2.2} fill="var(--color-chart-cyan)" fillOpacity={0.25} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />
             </AreaChart>
           )}
         </ResponsiveContainer>
