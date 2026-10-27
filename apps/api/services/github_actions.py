@@ -32,19 +32,19 @@ urlopen = _opener.open
 
 def disparar(upload_id: int) -> None:
     """Cria um workflow_dispatch do pipeline para o upload. Só HTTP 204 é sucesso."""
-    token = settings.github_actions_token.get_secret_value()
+    token = settings.gh_dispatch_token.get_secret_value()
     if not token:
         raise DispatchError("Integração com o GitHub Actions não configurada")
     repo = "/".join(
-        quote(parte, safe="") for parte in settings.github_repository.split("/")
+        quote(parte, safe="") for parte in settings.gh_dispatch_repo.split("/")
     )
-    workflow = quote(settings.github_workflow, safe="")
+    workflow = quote(settings.gh_dispatch_workflow, safe="")
     url = (
         f"https://api.github.com/repos/{repo}"
         f"/actions/workflows/{workflow}/dispatches"
     )
     corpo = json.dumps(
-        {"ref": settings.github_ref, "inputs": {"upload_id": str(upload_id)}}
+        {"ref": settings.gh_dispatch_ref, "inputs": {"upload_id": str(upload_id)}}
     ).encode()
     requisicao = Request(
         url,

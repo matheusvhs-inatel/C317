@@ -464,11 +464,11 @@ def test_disparo_monta_requisicao_assinada_e_aceita_so_204(monkeypatch):
 
     monkeypatch.setattr(github_actions, "urlopen", urlopen_stub)
     monkeypatch.setattr(
-        settings, "github_actions_token", SecretStr(SECRETO)
+        settings, "gh_dispatch_token", SecretStr(SECRETO)
     )
-    monkeypatch.setattr(settings, "github_repository", "matheusvhs/C317")
-    monkeypatch.setattr(settings, "github_workflow", "pipeline.yml")
-    monkeypatch.setattr(settings, "github_ref", "main")
+    monkeypatch.setattr(settings, "gh_dispatch_repo", "matheusvhs/C317")
+    monkeypatch.setattr(settings, "gh_dispatch_workflow", "pipeline.yml")
+    monkeypatch.setattr(settings, "gh_dispatch_ref", "main")
 
     github_actions.disparar(42)
 
@@ -487,7 +487,7 @@ def test_disparo_monta_requisicao_assinada_e_aceita_so_204(monkeypatch):
 
 
 def test_disparo_rejeita_status_inesperado_e_erros_http(monkeypatch):
-    monkeypatch.setattr(settings, "github_actions_token", SecretStr(SECRETO))
+    monkeypatch.setattr(settings, "gh_dispatch_token", SecretStr(SECRETO))
 
     for codigo in (200, 201, 302):
         monkeypatch.setattr(
@@ -508,7 +508,7 @@ def test_disparo_rejeita_status_inesperado_e_erros_http(monkeypatch):
 
 
 def test_disparo_erro_de_rede_e_timeout(monkeypatch):
-    monkeypatch.setattr(settings, "github_actions_token", SecretStr(SECRETO))
+    monkeypatch.setattr(settings, "gh_dispatch_token", SecretStr(SECRETO))
     for erro in (URLError("sem rota"), TimeoutError("estourou"), OSError("caiu")):
         def falha(req, timeout=None, _e=erro):
             raise _e
@@ -520,7 +520,7 @@ def test_disparo_erro_de_rede_e_timeout(monkeypatch):
 
 def test_disparo_sem_token_nao_toca_a_rede(monkeypatch):
     chamadas = []
-    monkeypatch.setattr(settings, "github_actions_token", SecretStr(""))
+    monkeypatch.setattr(settings, "gh_dispatch_token", SecretStr(""))
     monkeypatch.setattr(
         github_actions, "urlopen", lambda *a, **k: chamadas.append(True)
     )
@@ -536,7 +536,7 @@ def test_opener_nao_segue_redirecionamento():
 
 
 def test_erros_nao_expoem_corpo_nem_token(monkeypatch):
-    monkeypatch.setattr(settings, "github_actions_token", SecretStr(SECRETO))
+    monkeypatch.setattr(settings, "gh_dispatch_token", SecretStr(SECRETO))
 
     def recusa(req, timeout=None):
         raise HTTPError(req.full_url, 403, SECRETO, {}, None)
@@ -553,23 +553,23 @@ def test_erros_nao_expoem_corpo_nem_token(monkeypatch):
 def test_settings_rejeitam_valores_inseguros():
     for repo in ("", "a", "a/b/c", "a b/c", "../x", "a?b/c"):
         with pytest.raises(ValidationError):
-            Settings(_env_file=None, github_repository=repo)
+            Settings(_env_file=None, gh_dispatch_repo=repo)
     for workflow in ("", "x", "../p.yml", "a/b.yml", "p.txt", "p.yml "):
         with pytest.raises(ValidationError):
-            Settings(_env_file=None, github_workflow=workflow)
+            Settings(_env_file=None, gh_dispatch_workflow=workflow)
     for ref in ("", "  ", "main\nX-Github", "main\ttab"):
         with pytest.raises(ValidationError):
-            Settings(_env_file=None, github_ref=ref)
+            Settings(_env_file=None, gh_dispatch_ref=ref)
     ok = Settings(
         _env_file=None,
-        github_repository="matheusvhs/C317",
-        github_workflow="pipeline.yml",
-        github_ref="feat/x",
+        gh_dispatch_repo="matheusvhs/C317",
+        gh_dispatch_workflow="pipeline.yml",
+        gh_dispatch_ref="feat/x",
     )
-    assert ok.github_workflow == "pipeline.yml"
+    assert ok.gh_dispatch_workflow == "pipeline.yml"
 
 
 def test_token_nunca_aparece_em_representacao():
-    cfg = Settings(_env_file=None, github_actions_token=SECRETO)
-    for texto in (repr(cfg.github_actions_token), repr(cfg), str(cfg)):
+    cfg = Settings(_env_file=None, gh_dispatch_token=SECRETO)
+    for texto in (repr(cfg.gh_dispatch_token), repr(cfg), str(cfg)):
         assert SECRETO not in texto

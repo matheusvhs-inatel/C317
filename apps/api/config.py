@@ -56,12 +56,12 @@ class Settings(BaseSettings):
     # Disparo imediato do workflow do pipeline (issue #32). O token é um PAT
     # fine-grained restrito a este repositório, com "Actions: Read and write".
     # Vazio desabilita só o disparo: o cron do GitHub Actions segue reprocessando.
-    github_actions_token: SecretStr = SecretStr("")
-    github_repository: str = "matheusvhs/C317"
-    github_workflow: str = "pipeline.yml"
-    github_ref: str = "main"
+    gh_dispatch_token: SecretStr = SecretStr("")
+    gh_dispatch_repo: str = "matheusvhs/C317"
+    gh_dispatch_workflow: str = "pipeline.yml"
+    gh_dispatch_ref: str = "main"
 
-    @field_validator("github_repository")
+    @field_validator("gh_dispatch_repo")
     @classmethod
     def validar_repositorio(cls, valor: str) -> str:
         partes = valor.split("/")
@@ -70,24 +70,24 @@ class Settings(BaseSettings):
             or not _RE_DONO_REPO.fullmatch(partes[0])
             or not _RE_NOME_REPO.fullmatch(partes[1])
         ):
-            raise ValueError("GITHUB_REPOSITORY deve ter o formato dono/nome")
+            raise ValueError("GH_DISPATCH_REPO deve ter o formato dono/nome")
         return valor
 
-    @field_validator("github_workflow")
+    @field_validator("gh_dispatch_workflow")
     @classmethod
     def validar_workflow(cls, valor: str) -> str:
         # Só o nome do arquivo é aceito: caminho ou URL apontaria a chamada a outro alvo.
         if not _RE_WORKFLOW.fullmatch(valor):
             raise ValueError(
-                "GITHUB_WORKFLOW deve ser o nome de um arquivo .yml/.yaml do repositório"
+                "GH_DISPATCH_WORKFLOW deve ser o nome de um arquivo .yml/.yaml do repositório"
             )
         return valor
 
-    @field_validator("github_ref")
+    @field_validator("gh_dispatch_ref")
     @classmethod
     def validar_ref(cls, valor: str) -> str:
         if not valor.strip() or any(ord(c) < 32 or ord(c) == 127 for c in valor):
-            raise ValueError("GITHUB_REF deve ser um branch ou tag válido")
+            raise ValueError("GH_DISPATCH_REF deve ser um branch ou tag válido")
         return valor
 
     @property

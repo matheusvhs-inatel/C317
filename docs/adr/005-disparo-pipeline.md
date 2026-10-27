@@ -20,7 +20,7 @@ da requisição e sem depender de SDK ou servidor próprio.
 chamada externa, e só então faz um `POST` único ao endpoint
 `/repos/{repo}/actions/workflows/{workflow}/dispatches` da API do GitHub, com
 `inputs.upload_id` (o workflow já o aceita). A autenticação
-usa um **PAT fine-grained** em `GITHUB_ACTIONS_TOKEN`, restrito a este
+usa um **PAT fine-grained** em `GH_DISPATCH_TOKEN`, restrito a este
 repositório, com "Actions: Read and write" — nunca o token amplo do `gh auth`.
 
 Garantias do adapter (`services/github_actions.py`):
@@ -66,14 +66,14 @@ exigem aprovação explícita do operador antes de rodar.
 
 1. Gerar PAT fine-grained selecionando **somente** `matheusvhs/C317`, permissão
    *Actions: Read and write*, expiração curta com rotação programada; configurar
-   `GITHUB_ACTIONS_TOKEN` no ambiente integrado.
+   `GH_DISPATCH_TOKEN` no ambiente integrado.
 2. Confirmar que `pipeline.yml` está na `main` com `workflow_dispatch` e o input
    `upload_id` publicados.
 3. No ambiente integrado, criar um upload `em_revisao` válido (via #30) e chamar
    o endpoint com JWT de editor.
 4. Conferir em **Actions** um run de `pipeline.yml` cujo `inputs.upload_id` bate
    com o upload, e a execução `enfileirado` em `app.execucao_pipeline`.
-5. Para a prova do fallback: repetir sem `GITHUB_ACTIONS_TOKEN`, confirmar 202
+5. Para a prova do fallback: repetir sem `GH_DISPATCH_TOKEN`, confirmar 202
    `modo: "cron"` e **observar o run agendado seguinte** publicando os dados —
    sem afirmar status da execução reconciliado, que só vem com a #33.
 
