@@ -19,6 +19,8 @@ from database import SessionLocal  # noqa: E402
 from schemas.auth import UsuarioNovo  # noqa: E402
 from services.auth import criar_usuario  # noqa: E402
 
+CAMPOS_USUARIO = ("nome", "email", "senha", "papel")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -38,8 +40,30 @@ def main() -> int:
         )
         with SessionLocal() as db:
             criar_usuario(db, dados)
-    except ValidationError:
-        print("Confira nome, e-mail e senha (12 a 1024 caracteres).", file=sys.stderr)
+    except ValidationError as erro:
+        # Exibe regras e campos conhecidos, nunca o conteúdo da entrada.
+        detalhes = erro.errors(
+            include_input=False, include_context=False, include_url=False
+        )
+        campos = {
+            item["loc"][0]
+            for item in detalhes
+            if item.get("loc") and item["loc"][0] in CAMPOS_USUARIO
+        }
+        por_campo = {
+            "nome": "Nome inválido: informe de 1 a 200 caracteres.",
+            "email": "E-mail inválido: informe um endereço válido com até 254 caracteres.",
+            "senha": (
+                "Senha inválida: use de 12 a 1024 caracteres "
+                f"(recebidos: {len(senha)})."
+            ),
+            "papel": "Papel inválido: use admin ou editor.",
+        }
+        mensagens = [por_campo[campo] for campo in CAMPOS_USUARIO if campo in campos]
+        if not mensagens:
+            mensagens = ["Dados inválidos. Confira nome, e-mail, senha e papel."]
+        for mensagem in mensagens:
+            print(mensagem, file=sys.stderr)
         return 2
     except ValueError as erro:
         print(str(erro), file=sys.stderr)
