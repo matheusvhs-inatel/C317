@@ -1,0 +1,97 @@
+{
+  "data": "2026-10-27T15:26:51.530Z",
+  "api": "FastAPI real + SQLite memória + Storage stub",
+  "web": "http://127.0.0.1:3018",
+  "resultados": [
+    {
+      "teste": "anônimo redirecionado",
+      "resultado": "passou",
+      "detalhe": "http://127.0.0.1:3018/admin/login"
+    },
+    {
+      "teste": "login real",
+      "resultado": "passou",
+      "detalhe": "http://127.0.0.1:3018/admin"
+    },
+    {
+      "teste": "card da home abre a página",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "navegação do shell",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "envio real 201 + dedup + reset",
+      "resultado": "passou",
+      "detalhe": "Bearer presente no POST"
+    },
+    {
+      "teste": "duplo clique = 1 POST",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "número acima do máximo barra, foca o alerta e limpa sucesso",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "título vazio ou com 251 caracteres barra",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "resumo com 5001 e tema com 81 caracteres barram",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "mais de 20 temas barra no cliente",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "409 real preserva formulário",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "413 real (limite do servidor) preserva formulário",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "415 real (conteúdo inválido) preserva formulário",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "422 stub preserva formulário",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "503 stub preserva formulário",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "401 real encerra sessão e redireciona",
+      "resultado": "passou",
+      "detalhe": "http://127.0.0.1:3018/admin/login?motivo=expirada"
+    },
+    {
+      "teste": "403 real mantém sessão e mostra permissão",
+      "resultado": "passou",
+      "detalhe": ""
+    },
+    {
+      "teste": "mobile 390px sem overflow + labels",
+      "resultado": "passou",
+      "detalhe": "0 controles sem nome"
+    }
+  ]
+}

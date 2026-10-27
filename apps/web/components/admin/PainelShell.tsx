@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ExternalLink, LogOut, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 
 const ROTULO_PAPEL = { admin: "Administrador", editor: "Editor" } as const;
 
+const NAV = [
+  { href: "/admin", rotulo: "Início" },
+  { href: "/admin/relatorios", rotulo: "Relatórios" },
+];
+
 /** Moldura do painel administrativo: separada do portal público, com identificação e saída. */
 export function PainelShell({ children }: { children: React.ReactNode }) {
   const { sessao, sair } = useAuth();
   const usuario = sessao?.usuario;
+  const pathname = usePathname();
 
   return (
     <>
@@ -48,6 +55,22 @@ export function PainelShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </div>
+        <nav aria-label="Seções do painel" className="border-t border-white/15">
+          <div className="mx-auto flex max-w-6xl gap-1 px-4 md:px-6">
+            {NAV.map(({ href, rotulo }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={pathname === href ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center px-3 text-sm font-semibold ${
+                  pathname === href ? "bg-white/15" : "text-white/85 hover:bg-white/10"
+                }`}
+              >
+                {rotulo}
+              </Link>
+            ))}
+          </div>
+        </nav>
       </header>
 
       <main id="conteudo" className="mx-auto min-h-[70dvh] max-w-6xl px-4 py-6 md:px-6">
