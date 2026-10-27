@@ -1,4 +1,4 @@
-# CLAUDE.md — contexto do projeto para agentes
+# AGENTS.md — contexto do projeto para agentes
 
 Plataforma Web do **Observatório do Turismo de Santa Rita do Sapucaí**, disciplina **C317
 (Projeto Orientado)** do Inatel, em parceria com a **SMCELT** da Prefeitura — Edital HEIComp
@@ -35,7 +35,7 @@ no ADR-001, em `docs/arquitetura.md` §1; não reabrir essa decisão sem ler).
 | `docs/arquitetura.md` | Sempre que a mudança tocar motor analítico, serving, contrato da API ou governança |
 | `docs/casos-de-uso.md` | Antes de alterar escopo de funcionalidade — o escopo é deliberadamente pequeno |
 | `docs/modelo-dados.md` | Antes de mexer em tabela, coluna ou migração |
-| `docs/agentes.md` | Como o time usa Claude Code neste repositório |
+| `docs/agentes.md` | Como o time usa agentes de código neste repositório |
 
 ## Convenções
 
@@ -64,5 +64,5 @@ python3 docs/diagramas/gerar_diagramas.py     # regenera o .drawio de casos de u
 
 ## Ao trabalhar neste repositório
 
-- Diagramas: usar a skill `.claude/skills/diagramas-c317/` (identidade visual + exportação
+- Diagramas: usar a skill `.agents/skills/diagramas-c317/` (identidade visual + exportação
   `.drawio.png` com `-e`).

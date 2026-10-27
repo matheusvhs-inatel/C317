@@ -98,5 +98,5 @@ decisão explícita antes do M8.
 1. [ ] Time validar este ADR (Status: Proposto → Aceito)
 2. [ ] Criar `apps/web/` com Next.js conforme este ADR (#18)
 3. [ ] Conectar o repositório à Vercel e definir `NEXT_PUBLIC_API_URL`
-4. [ ] Atualizar a tabela de stack do `CLAUDE.md` (feito neste rascunho)
+4. [ ] Atualizar a tabela de stack do `AGENTS.md` (feito neste rascunho)
 5. [ ] Registrar a decisão de licença/hospedagem no plano de evolução (#48)
