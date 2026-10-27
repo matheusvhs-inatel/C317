@@ -2,21 +2,28 @@
 name: Observatório do Turismo de Santa Rita do Sapucaí
 description: Anuário estatístico municipal digital, com leitura clara e rastreabilidade dos dados.
 colors:
-  institutional-navy: "#17364e"
-  primary: "#174f77"
-  chart-blue: "#24638f"
-  chart-fill: "#e7f0f6"
-  surface: "#f5f7f9"
-  surface-low: "#eef3f7"
-  surface-container: "#e4edf3"
+  institutional-navy: "#24213f"
+  primary: "#0a4aad"
+  chart-blue: "#6c5ce0"
+  chart-fill: "#5fe6e0"
+  brand-blue: "#0a4aad"
+  brand-violet: "#6c5ce0"
+  brand-magenta: "#c750d6"
+  chart-sky: "#27b7fd"
+  chart-lilac: "#b986ed"
+  chart-pink: "#f3b8f7"
+  chart-yellow: "#fada77"
+  surface: "#f9f9fc"
+  surface-low: "#f0edfc"
+  surface-container: "#e7e2f8"
   white: "#fff"
-  on-surface: "#172f42"
-  on-surface-variant: "#536474"
-  outline: "#748595"
-  outline-variant: "#d5dfe6"
-  divider: "#e2e8ed"
-  action-border: "#b7c8d4"
-  focus: "#216c9b"
+  on-surface: "#1e1d32"
+  on-surface-variant: "#5c5b78"
+  outline: "#79768e"
+  outline-variant: "#dedbea"
+  divider: "#e9e6f0"
+  action-border: "#c7bfe4"
+  focus: "#6c5ce0"
   notice-bg: "#fffaf0"
   notice-border: "#e4d8b8"
   notice-text: "#67532a"
@@ -86,7 +93,7 @@ components:
 
 **Creative North Star: "Anuário estatístico municipal digital"**
 
-O anuário estatístico municipal digital organiza informação pública com sobriedade editorial, superfícies claras e hierarquia explícita. O navy estrutura a identidade; o azul orienta ações e séries, sem competir com os valores.
+O anuário estatístico municipal digital organiza informação pública com superfícies claras e hierarquia explícita. O gradiente azul, roxo e magenta estrutura a identidade; a paleta de apoio destaca os dados.
 
 A autoridade vem da legibilidade, da fonte e da data, sem brasão, selo oficial ou alegação de homologação inventados. A apresentação mantém o nome do Observatório e a parceria acadêmica Inatel/SMCELT; dados simulados continuam identificados.
 
@@ -99,13 +106,13 @@ A autoridade vem da legibilidade, da fonte e da data, sem brasão, selo oficial 
 
 ## Colors
 
-A paleta associa navy institucional, azul analítico e neutros frios; os tokens do frontmatter são normativos, extraídos do código.
+A identidade usa o gradiente diagonal `#0A4AAD → #6C5CE0 → #C750D6` nos destaques. A paleta de apoio é `#5FE6E0`, `#6C5CE0`, `#27B7FD`, `#B986ED`, `#F3B8F7` e `#FADA77`. O restante da interface mantém fundo claro e textos escuros.
 
 ### Primary
 
-- **Navy institucional:** barra superior, símbolo abstrato de gráfico e rodapé; estrutura a identidade sem representar um brasão.
-- **Azul de ação:** links, navegação selecionada e recuperação de erro.
-- **Azul analítico:** barras e linha das séries; preenchimento claro na área.
+- **Gradiente institucional:** barra superior, símbolo e ações primárias. Uma camada escura preserva o contraste dos rótulos brancos.
+- **Azul de ação:** links e navegação selecionada.
+- **Cores de apoio:** roxo nas barras e linhas; ciano translúcido na área. Ciano, roxo e lilás destacam os indicadores.
 
 ### Neutral
 
@@ -139,7 +146,7 @@ A navegação desktop usa uma linha horizontal; no celular torna-se barra inferi
 
 ## Elevation & Depth
 
-O sistema é predominantemente plano. Fundos, bordas e divisórias separam conteúdo sem sombras em cada painel. A exceção observada é o tooltip do gráfico, com sombra `0 4px 16px #17364e12`, para distingui-lo da série sob o ponteiro. Os gráficos não animam a entrada; o carregamento tem pulsação, desativada por preferência de movimento reduzido.
+O sistema é predominantemente plano. Fundos, bordas e divisórias separam conteúdo sem sombras em cada painel. A exceção observada é o tooltip do gráfico, com sombra `0 4px 16px #24213f12`, para distingui-lo da série sob o ponteiro. Os gráficos não animam a entrada; o carregamento tem pulsação, desativada por preferência de movimento reduzido.
 
 ## Shapes
 
@@ -149,7 +156,7 @@ Cantos discretos: ações e campos usam o raio action; avisos e tooltip usam not
 
 ### Buttons
 
-Ações de exportação e download são brancas, contornadas e azuis, com rótulo explícito e ícone. Exportação tem altura mínima de 40px no desktop e 44px no celular; download e recuperação de erro têm mínimo de 44px. A recuperação é preenchida em azul. Hover de ações contornadas usa superfície clara somente em ponteiro fino com hover. O foco global usa contorno de 3px e afastamento de 4px.
+Ações de exportação e download são brancas, contornadas e azuis, com rótulo explícito e ícone. Exportação tem altura mínima de 40px no desktop e 44px no celular; download e recuperação de erro têm mínimo de 44px. Recuperação e acesso administrativo usam o gradiente institucional. Hover de ações contornadas usa superfície clara somente em ponteiro fino com hover. O foco global usa contorno de 3px e afastamento de 4px.
 
 ### Cards / Containers
 
