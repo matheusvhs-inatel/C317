@@ -29,17 +29,17 @@ export function GraficoSerie({ ind, dados }: { ind: Indicador; dados: PontoGrafi
   };
   const eixos = (
     <>
-      <CartesianGrid strokeDasharray="3 3" stroke="#d5dfe6" vertical={false} />
-      <XAxis dataKey="rotulo" tick={{ fontSize: "0.75rem", fill: "#536474" }} tickLine={false} axisLine={{ stroke: "#d5dfe6" }} minTickGap={16} />
+      <CartesianGrid strokeDasharray="3 3" stroke="#dedbea" vertical={false} />
+      <XAxis dataKey="rotulo" tick={{ fontSize: "0.75rem", fill: "#5c5b78" }} tickLine={false} axisLine={{ stroke: "#dedbea" }} minTickGap={16} />
       <YAxis
-        tick={{ fontSize: "0.75rem", fill: "#536474" }}
+        tick={{ fontSize: "0.75rem", fill: "#5c5b78" }}
         tickLine={false}
         axisLine={false}
         width={58}
         tickFormatter={(v: number) => `${formatarNumeroCompacto(v)}${sufixo}`}
       />
       <Tooltip
-        contentStyle={{ border: "1px solid #d5dfe6", borderRadius: 6, fontSize: "0.75rem", boxShadow: "0 4px 16px #17364e12" }}
+        contentStyle={{ border: "1px solid #dedbea", borderRadius: 6, fontSize: "0.75rem", boxShadow: "0 4px 16px #24213f12" }}
         formatter={(v) => [`${formatarNumero(Number(v))}${sufixo} ${ind.unidade === "%" ? "" : ind.unidade}`.trim(), ind.nome]}
         labelFormatter={(l) => String(l)}
       />
