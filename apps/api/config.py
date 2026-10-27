@@ -1,7 +1,13 @@
 """Configuração da API, lida de variáveis de ambiente ou do arquivo `.env`."""
 
+import re
+
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_RE_DONO_REPO = re.compile(r"^[A-Za-z0-9-]{1,39}$")
+_RE_NOME_REPO = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+_RE_WORKFLOW = re.compile(r"^[A-Za-z0-9._-]+\.(yml|yaml)$")
 
 
 class Settings(BaseSettings):
@@ -45,6 +51,43 @@ class Settings(BaseSettings):
         chave = valor.get_secret_value()
         if chave and len(chave.encode("utf-8")) < 32:
             raise ValueError("JWT_SECRET deve ter pelo menos 32 bytes")
+        return valor
+
+    # Disparo imediato do workflow do pipeline (issue #32). O token é um PAT
+    # fine-grained restrito a este repositório, com "Actions: Read and write".
+    # Vazio desabilita só o disparo: o cron do GitHub Actions segue reprocessando.
+    github_actions_token: SecretStr = SecretStr("")
+    github_repository: str = "matheusvhs/C317"
+    github_workflow: str = "pipeline.yml"
+    github_ref: str = "main"
+
+    @field_validator("github_repository")
+    @classmethod
+    def validar_repositorio(cls, valor: str) -> str:
+        partes = valor.split("/")
+        if (
+            len(partes) != 2
+            or not _RE_DONO_REPO.fullmatch(partes[0])
+            or not _RE_NOME_REPO.fullmatch(partes[1])
+        ):
+            raise ValueError("GITHUB_REPOSITORY deve ter o formato dono/nome")
+        return valor
+
+    @field_validator("github_workflow")
+    @classmethod
+    def validar_workflow(cls, valor: str) -> str:
+        # Só o nome do arquivo é aceito: caminho ou URL apontaria a chamada a outro alvo.
+        if not _RE_WORKFLOW.fullmatch(valor):
+            raise ValueError(
+                "GITHUB_WORKFLOW deve ser o nome de um arquivo .yml/.yaml do repositório"
+            )
+        return valor
+
+    @field_validator("github_ref")
+    @classmethod
+    def validar_ref(cls, valor: str) -> str:
+        if not valor.strip() or any(ord(c) < 32 or ord(c) == 127 for c in valor):
+            raise ValueError("GITHUB_REF deve ser um branch ou tag válido")
         return valor
 
     @property
