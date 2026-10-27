@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 from secrets import token_urlsafe
-from unittest.mock import Mock
+from unittest.mock import MagicMock, Mock
 
 import jwt
 import pytest
@@ -325,9 +325,9 @@ def test_comando_cria_usuario_argon2_sem_expor_senha(api_auth, monkeypatch, caps
     assert SENHA not in saida.out + saida.err
 
 
-@pytest.mark.parametrize("senhas", [["curta", "curta"], [SENHA, "diferente"]])
+@pytest.mark.parametrize("tamanho", [0, 11, 1025])
 def test_comando_rejeita_senha_invalida_sem_criar_usuario(
-    api_auth, monkeypatch, senhas
+    api_auth, monkeypatch, capsys, tamanho
 ):
     _, engine, _ = api_auth
     monkeypatch.setattr(
@@ -340,16 +340,111 @@ def test_comando_rejeita_senha_invalida_sem_criar_usuario(
             "novo@example.org",
         ],
     )
-    monkeypatch.setattr(comando.getpass, "getpass", Mock(side_effect=senhas))
+    senha = "x" * tamanho
+    monkeypatch.setattr(comando.getpass, "getpass", Mock(side_effect=[senha, senha]))
     sessao = Mock()
     monkeypatch.setattr(comando, "SessionLocal", sessao)
     assert comando.main() == 2
     sessao.assert_not_called()
+    saida = capsys.readouterr()
+    assert (
+        f"Senha inválida: use de 12 a 1024 caracteres (recebidos: {tamanho})."
+        in saida.err
+    )
+    if senha:
+        assert senha not in saida.out + saida.err
     with Session(engine) as db:
         assert (
             db.scalar(select(Usuario).where(Usuario.email == "novo@example.org"))
             is None
         )
+
+
+def test_comando_rejeita_senhas_divergentes(api_auth, monkeypatch, capsys):
+    _, _, _ = api_auth
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "criar_usuario.py",
+            "--nome",
+            "Novo",
+            "--email",
+            "novo@example.org",
+        ],
+    )
+    monkeypatch.setattr(comando.getpass, "getpass", Mock(side_effect=[SENHA, "x"]))
+    sessao = Mock()
+    monkeypatch.setattr(comando, "SessionLocal", sessao)
+    assert comando.main() == 2
+    sessao.assert_not_called()
+    assert "As senhas não conferem." in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "nome,email,mensagem",
+    [
+        ("", "novo@example.org", "Nome inválido: informe de 1 a 200 caracteres."),
+        ("   ", "novo@example.org", "Nome inválido: informe de 1 a 200 caracteres."),
+        (
+            "Novo",
+            SENHA + ".local",
+            "E-mail inválido: informe um endereço válido com até 254 caracteres.",
+        ),
+        (
+            "Novo",
+            "a" * 250 + "@x.io",
+            "E-mail inválido: informe um endereço válido com até 254 caracteres.",
+        ),
+    ],
+)
+def test_comando_rejeita_campos_invalidos_sem_criar_usuario(
+    api_auth, monkeypatch, capsys, nome, email, mensagem
+):
+    _, engine, _ = api_auth
+    monkeypatch.setattr(
+        "sys.argv", ["criar_usuario.py", "--nome", nome, "--email", email]
+    )
+    monkeypatch.setattr(comando.getpass, "getpass", Mock(side_effect=[SENHA, SENHA]))
+    sessao = Mock()
+    monkeypatch.setattr(comando, "SessionLocal", sessao)
+    assert comando.main() == 2
+    sessao.assert_not_called()
+    saida = capsys.readouterr()
+    assert mensagem in saida.err
+    # O valor digitado nunca é ecoado — inclusive um campo com senha embutida.
+    assert SENHA not in saida.out + saida.err
+    if nome.strip():
+        assert nome not in saida.err
+    assert email not in saida.err
+    with Session(engine) as db:
+        # Seguem só os usuários semeados pela fixture; nada foi criado.
+        assert len(db.scalars(select(Usuario)).all()) == 3
+
+
+@pytest.mark.parametrize("tamanho", [12, 1024])
+def test_comando_aceita_senhas_no_limite(api_auth, monkeypatch, capsys, tamanho):
+    _, engine, _ = api_auth
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "criar_usuario.py",
+            "--nome",
+            "Novo",
+            "--email",
+            "novo@example.org",
+        ],
+    )
+    senha = "x" * tamanho
+    monkeypatch.setattr(comando.getpass, "getpass", Mock(side_effect=[senha, senha]))
+    sessao = MagicMock()
+    monkeypatch.setattr(comando, "SessionLocal", sessao)
+    criar = Mock()
+    monkeypatch.setattr(comando, "criar_usuario", criar)
+    assert comando.main() == 0
+    criar.assert_called_once()
+    saida = capsys.readouterr()
+    assert "Usuário criado com sucesso." in saida.out
+    assert senha not in saida.out + saida.err
 
 
 def test_comando_nao_sobrescreve_usuario_existente(api_auth, monkeypatch, capsys):
