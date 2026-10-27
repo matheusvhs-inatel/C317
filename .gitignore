@@ -20,8 +20,8 @@ build/
 .env.*
 !.env.example
 
-# Claude Code — settings.json é compartilhado; o .local é pessoal de cada pessoa
-.claude/settings.local.json
+# Configuração local de agentes/ferramentas (o que for compartilhado fica versionado)
+.claude/
 
 # dbt + DuckDB (plano analítico)
 data/target/
