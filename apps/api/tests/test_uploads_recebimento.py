@@ -11,6 +11,7 @@ from secrets import token_urlsafe
 import pytest
 from fastapi.testclient import TestClient
 from openpyxl import Workbook
+from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 from pydantic import SecretStr
 from sqlalchemy import create_engine, event, select
 from sqlalchemy.exc import SQLAlchemyError
@@ -155,6 +156,128 @@ def test_xlsx_e_convertido_como_o_excel_exportaria(api_uploads):
         "2026-01;00000001000100;Hotel Ipê;24;58,5",
         "2026-02;00000002000100;Pousada;12;12,345",
     ]
+
+
+@pytest.mark.parametrize("ultima_celula", ["XFD2", "IW2", "B50002", "CV10001"])
+def test_xlsx_excessivo_e_recusado_antes_de_materializar_celulas(
+    api_uploads, monkeypatch, ultima_celula
+):
+    client, engine, headers, storage = api_uploads
+    livro = Workbook()
+    livro.active.append(["periodo", "visitantes"])
+    livro.active.append(["2026-01", 10])
+    livro.active[ultima_celula].number_format = "0.00"
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    leituras = []
+
+    def nao_materializar(*args, **kwargs):
+        leituras.append(kwargs)
+        raise AssertionError("Dimensões devem ser verificadas antes da leitura")
+
+    monkeypatch.setattr(ReadOnlyWorksheet, "iter_rows", nao_materializar)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), "fluxo", "f.xlsx")
+    assert resposta.status_code == 422
+    assert "excede" in resposta.json()["detail"]
+    assert not leituras
+    assert not storage.objetos
+    with Session(engine) as db:
+        assert db.scalar(select(Upload)) is None
+        assert db.scalar(select(Auditoria)) is None
+
+
+def test_xlsx_le_apenas_o_layout_e_preserva_numeracao_e_formatos(api_uploads, monkeypatch):
+    client, _, headers, storage = api_uploads
+    livro = Workbook()
+    folha = livro.active
+    folha.append(["Ocupacao_pct", "Leitos", "Estabelecimento", "CNPJ", "Periodo"])
+    folha["Z1"] = "ignorada"
+    folha.append([0.585, 24, "Hotel", 1000100, datetime(2026, 1, 1)])
+    folha["A2"].number_format = "0.0%"
+    folha.append([None] * 5)
+    folha.append([40, -1, "Pousada", "00000002000100", "2026-02"])
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    iter_rows = ReadOnlyWorksheet.iter_rows
+    leituras = []
+
+    def registrar_leitura(self, **kwargs):
+        leituras.append(kwargs)
+        return iter_rows(self, **kwargs)
+
+    monkeypatch.setattr(ReadOnlyWorksheet, "iter_rows", registrar_leitura)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), nome="h.xlsx")
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["linhas_aceitas"] == 1
+    assert resposta.json()["rejeicoes"] == [{"linha": 4, "motivo": 'leitos inválido: "-1"'}]
+    assert leituras[0]["max_row"] == 1
+    assert leituras[1]["min_row"] == 2
+    assert leituras[1]["max_col"] == 5
+    (gravado,) = storage.objetos.values()
+    assert gravado.decode("utf-8").splitlines() == [
+        "periodo;cnpj;estabelecimento;leitos;ocupacao_pct",
+        "2026-01;00000001000100;Hotel;24;58,5",
+        "2026-02;00000002000100;Pousada;-1;40",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("cabecalho", "trecho"),
+    [(["periodo", "periodo", "visitantes"], "repetidas"), (["periodo"], "visitantes")],
+)
+def test_xlsx_valida_cabecalho_antes_de_ler_dados(api_uploads, monkeypatch, cabecalho, trecho):
+    client, _, headers, storage = api_uploads
+    livro = Workbook()
+    livro.active.append(cabecalho)
+    livro.active.append(["2026-01", 10])
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    iter_rows = ReadOnlyWorksheet.iter_rows
+    leituras = []
+
+    def registrar_leitura(self, **kwargs):
+        leituras.append(kwargs)
+        return iter_rows(self, **kwargs)
+
+    monkeypatch.setattr(ReadOnlyWorksheet, "iter_rows", registrar_leitura)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), "fluxo", "f.xlsx")
+    assert resposta.status_code == 422
+    assert trecho in resposta.json()["detail"]
+    assert len(leituras) == 1 and leituras[0]["max_row"] == 1
+    assert not storage.objetos
+
+
+def test_xlsx_aceita_dimensoes_no_limite(monkeypatch):
+    monkeypatch.setattr(planilhas, "MAX_LINHAS", 2)
+    monkeypatch.setattr(planilhas, "MAX_CELULAS", 3 * planilhas.MAX_COLUNAS)
+    livro = Workbook()
+    livro.active.append(["periodo", "visitantes"])
+    livro.active.append(["2026-01", 10])
+    livro.active.append(["2026-02", 20])
+    livro.active.cell(3, planilhas.MAX_COLUNAS).number_format = "0.00"
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    resultado = planilhas.processar("fluxo", "f.xlsx", arquivo.getvalue())
+    assert resultado.linhas_aceitas == 2
+    assert resultado.csv == b"periodo;visitantes\n2026-01;10\n2026-02;20\n"
+
+
+@pytest.mark.parametrize(("limite", "valor"), [("MAX_LINHAS", 2), ("MAX_CELULAS", 6)])
+def test_xlsx_sem_altura_declarada_tambem_respeita_limites(monkeypatch, limite, valor):
+    monkeypatch.setattr(ReadOnlyWorksheet, "max_row", None)
+    monkeypatch.setattr(planilhas, limite, valor)
+    livro = Workbook()
+    livro.active.append(["periodo", "visitantes"])
+    livro.active.append(["2026-01", 10])
+    livro.active.append(["2026-02", 20])
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    assert planilhas.processar("fluxo", "f.xlsx", arquivo.getvalue()).linhas_aceitas == 2
+    livro.active.append(["2026-03", 30])
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    with pytest.raises(planilhas.PlanilhaInvalida, match="excede"):
+        planilhas.processar("fluxo", "f.xlsx", arquivo.getvalue())
 
 
 def test_mesmo_arquivo_reenviado_e_recusado_sem_nova_gravacao(api_uploads):

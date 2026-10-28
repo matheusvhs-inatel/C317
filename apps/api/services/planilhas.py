@@ -15,6 +15,7 @@ import math
 import re
 import unicodedata
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime
 
@@ -22,6 +23,8 @@ from openpyxl import load_workbook
 
 # Proteção contra planilhas gigantes descompactadas a partir de um XLSX pequeno.
 MAX_LINHAS = 50_000
+MAX_COLUNAS = 256
+MAX_CELULAS = 1_000_000
 
 
 class PlanilhaInvalida(ValueError):
@@ -179,16 +182,56 @@ def _celula_xlsx(valor: object, coluna: str, formato: str = "General") -> str:
     return str(valor)
 
 
-def _ler_xlsx(conteudo: bytes) -> list[list[str]]:
+def _posicoes(tipo_dado: str, cabecalho: list[str]) -> dict[str, int]:
+    colunas = [campo for campo, _ in LAYOUTS[tipo_dado]]
+    cabecalho = [coluna.strip().lower() for coluna in cabecalho]
+    # Colunas sem nome são ignoradas: o Excel exporta "a;b;;" quando sobra formatação à direita.
+    nomeadas = [coluna for coluna in cabecalho if coluna]
+    if len(set(nomeadas)) != len(nomeadas):
+        raise PlanilhaInvalida("O cabeçalho tem colunas repetidas")
+    ausentes = [coluna for coluna in colunas if coluna not in cabecalho]
+    if ausentes:
+        raise PlanilhaInvalida(
+            f"Colunas ausentes para {tipo_dado}: {', '.join(ausentes)}. "
+            f"Esperado: {';'.join(colunas)}"
+        )
+    return {coluna: cabecalho.index(coluna) for coluna in colunas}
+
+
+def _ler_xlsx(conteudo: bytes, tipo_dado: str) -> list[list[str]]:
     try:
         livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True)
         try:
-            brutas = []
+            folha = livro.worksheets[0]
+            largura = folha.max_column or MAX_COLUNAS
+            altura = folha.max_row or 0
+            if largura > MAX_COLUNAS:
+                raise PlanilhaInvalida(f"A planilha excede {MAX_COLUNAS} colunas")
+            if altura > MAX_LINHAS + 1:
+                raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")
+            if largura * altura > MAX_CELULAS:
+                raise PlanilhaInvalida(f"A planilha excede {MAX_CELULAS} células")
+
+            cabecalhos = list(folha.iter_rows(max_row=1, max_col=largura, values_only=True))
+            if not cabecalhos:
+                return []
+            posicao = _posicoes(tipo_dado, [_celula_xlsx(c, "") for c in cabecalhos[0]])
+            linhas = [list(posicao)]
             # Sem values_only: o formato da célula diz se o número é uma porcentagem.
-            for linha in livro.worksheets[0].iter_rows():
-                brutas.append([(c.value, getattr(c, "number_format", None) or "General") for c in linha])
-                if len(brutas) > MAX_LINHAS + 1:
-                    raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")
+            with closing(folha.iter_rows(min_row=2, max_col=max(posicao.values()) + 1)) as dados:
+                for numero, linha in enumerate(dados, start=2):
+                    if numero > MAX_LINHAS + 1:
+                        raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")
+                    if numero * largura > MAX_CELULAS:
+                        raise PlanilhaInvalida(f"A planilha excede {MAX_CELULAS} células")
+                    linhas.append([
+                        _celula_xlsx(
+                            linha[i].value, coluna,
+                            getattr(linha[i], "number_format", None) or "General",
+                        )
+                        for coluna, i in posicao.items()
+                    ])
+            return linhas
         finally:
             livro.close()
     except PlanilhaInvalida:
@@ -196,17 +239,6 @@ def _ler_xlsx(conteudo: bytes) -> list[list[str]]:
     except Exception:
         # Arquivos não confiáveis podem causar diferentes erros do leitor; nenhum é exposto.
         raise PlanilhaInvalida("Não foi possível ler o arquivo XLSX") from None
-    if not brutas:
-        return []
-    cabecalho = [_celula_xlsx(valor, "") for valor, _ in brutas[0]]
-    colunas = [c.strip().lower() for c in cabecalho]
-    return [cabecalho] + [
-        [
-            _celula_xlsx(valor, colunas[i] if i < len(colunas) else "", formato)
-            for i, (valor, formato) in enumerate(linha)
-        ]
-        for linha in brutas[1:]
-    ]
 
 
 # ---------------------------------------------------------------- validação
@@ -218,7 +250,7 @@ def processar(tipo_dado: str, nome_arquivo: str, conteudo: bytes) -> Resultado:
     if extensao == "csv":
         linhas = _ler_csv(conteudo)
     elif extensao == "xlsx":
-        linhas = _ler_xlsx(conteudo)
+        linhas = _ler_xlsx(conteudo, tipo_dado)
     else:
         raise PlanilhaInvalida("Envie um arquivo CSV ou XLSX")
     if not linhas:
@@ -226,18 +258,7 @@ def processar(tipo_dado: str, nome_arquivo: str, conteudo: bytes) -> Resultado:
 
     regras = LAYOUTS[tipo_dado]
     colunas = [campo for campo, _ in regras]
-    cabecalho = [coluna.strip().lower() for coluna in linhas[0]]
-    # Colunas sem nome são ignoradas: o Excel exporta "a;b;;" quando sobra formatação à direita.
-    nomeadas = [coluna for coluna in cabecalho if coluna]
-    if len(set(nomeadas)) != len(nomeadas):
-        raise PlanilhaInvalida("O cabeçalho tem colunas repetidas")
-    ausentes = [coluna for coluna in colunas if coluna not in cabecalho]
-    if ausentes:
-        raise PlanilhaInvalida(
-            f"Colunas ausentes para {tipo_dado}: {', '.join(ausentes)}. "
-            f"Esperado: {';'.join(colunas)}"
-        )
-    posicao = {coluna: cabecalho.index(coluna) for coluna in colunas}
+    posicao = _posicoes(tipo_dado, linhas[0])
 
     saida = io.StringIO(newline="")
     escritor = csv.writer(saida, delimiter=";", lineterminator="\n")
