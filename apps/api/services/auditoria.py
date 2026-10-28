@@ -29,10 +29,10 @@ def listar(
         linhas = db.execute(consulta).all()
     except SQLAlchemyError:
         raise HTTPException(503, "Não foi possível consultar a auditoria") from None
-    return PaginaAuditoria(total=total, itens=[_evento(*linha) for linha in linhas])
+    return PaginaAuditoria(total=total, itens=[_build_event(*linha) for linha in linhas])
 
 
-def _evento(evento: Auditoria, nome: str | None, email: str | None) -> EventoAuditoria:
+def _build_event(evento: Auditoria, nome: str | None, email: str | None) -> EventoAuditoria:
     # Prefere o snapshot gravado no evento; o cadastro atual só cobre eventos antigos.
     detalhe = dict(evento.detalhe or {})
     snapshot = detalhe.pop("autor", None)
