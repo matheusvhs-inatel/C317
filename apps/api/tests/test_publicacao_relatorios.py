@@ -28,6 +28,7 @@ from services.auth import emitir_token
 
 RAIZ = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(RAIZ / "data" / "publish"))
+import execucoes  # noqa: E402
 import publicar  # noqa: E402
 
 
@@ -293,3 +294,160 @@ def test_forcar_preserva_semantica_e_nao_duplica_auditoria_do_relatorio(
             ).fetchone()[0]
             == 1
         )
+
+def criar_upload(dsn, status="em_revisao", sufixo=""):
+    with psycopg.connect(dsn) as db:
+        return db.execute(
+            """INSERT INTO app.upload
+               (usuario_id, nome_arquivo, caminho_landing, hash_sha256, tipo_dado, status)
+               SELECT id, 'ocupacao.csv', 'landing/hospedagem/1__ocupacao.csv',
+                      'hash-' || %(sufixo)s, 'hospedagem', %(status)s
+               FROM app.usuario ORDER BY id LIMIT 1 RETURNING id""",
+            {"sufixo": sufixo or token_urlsafe(6), "status": status},
+        ).fetchone()[0]
+
+
+def criar_execucao(dsn, upload_id=None, status="executando", run_id="90",
+                   tentativa=1, iniciado_em="now()", finalizado_em="null"):
+    with psycopg.connect(dsn) as db:
+        return db.execute(
+            f"""INSERT INTO app.execucao_pipeline
+                (upload_id, run_id_gh, run_attempt, status, iniciado_em, finalizado_em, log_url)
+                VALUES (%s, %s, %s, %s, {iniciado_em}, {finalizado_em},
+                        'https://github.com/x/actions/runs/90') RETURNING id""",
+            (upload_id, run_id, tentativa, status),
+        ).fetchone()[0]
+
+
+def test_listar_execucoes_exige_editor_e_filtra(api_pg):
+    client, dsn, headers, _ = api_pg
+    assert client.get("/api/v1/admin/execucoes").status_code == 401
+    upload = criar_upload(dsn)
+    criar_execucao(dsn, upload, "falha", "91", 1,
+                   "'2026-01-02 00:00:00+00'", "'2026-01-02 00:05:00+00'")
+    criar_execucao(dsn, upload, "sucesso", "92", 1,
+                   "'2026-01-03 00:00:00+00'", "'2026-01-03 00:04:00+00'")
+    criar_execucao(dsn, None, "executando", "93")
+    resposta = client.get("/api/v1/admin/execucoes", headers=headers)
+    assert resposta.status_code == 200
+    assert resposta.headers["Cache-Control"] == "no-store"
+    corpo = resposta.json()
+    assert [item["run_id_gh"] for item in corpo] == ["93", "92", "91"]
+    assert corpo[1]["run_attempt"] == 1 and corpo[1]["upload_id"] == upload
+    filtro = client.get(
+        "/api/v1/admin/execucoes", headers=headers,
+        params={"status": "sucesso", "upload_id": upload},
+    ).json()
+    assert [item["run_id_gh"] for item in filtro] == ["92"]
+    assert client.get(
+        "/api/v1/admin/execucoes", headers=headers, params={"status": "invalido"}
+    ).status_code == 422
+
+
+def test_publisher_marca_sucesso_e_publica_upload_na_mesma_transacao(api_pg, gold):
+    client, dsn, headers, _ = api_pg
+    upload = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(
+        dsn, "777", 1, upload, "https://github.com/x/actions/runs/777"
+    )
+    dados, versao = gold
+    linhas = execucoes.Linhas(aceitas=4, rejeitadas=1, uploads={upload: (4, 1)})
+    publicada = publicar.publicar(dsn, dados, versao, False, execucao_id, linhas)
+    assert publicada
+    with psycopg.connect(dsn) as db:
+        registro = db.execute(
+            """SELECT status, versao_publicada, linhas_aceitas, linhas_rejeitadas,
+                      run_id_gh, finalizado_em IS NOT NULL
+               FROM app.execucao_pipeline WHERE id = %s""",
+            (execucao_id,),
+        ).fetchone()
+        assert registro == ("sucesso", publicada, 4, 1, "777", True)
+        assert db.execute(
+            "SELECT status, linhas_aceitas, linhas_rejeitadas FROM app.upload WHERE id = %s",
+            (upload,),
+        ).fetchone() == ("publicado", 4, 1)
+        assert db.execute(
+            "SELECT acao, entidade FROM app.auditoria"
+        ).fetchall() == [("publicou", "upload")]
+    item = client.get(
+        "/api/v1/admin/execucoes", headers=headers, params={"status": "sucesso"}
+    ).json()[0]
+    assert item["id"] == execucao_id and item["versao_publicada"] == publicada
+    assert item["log_resumo"] == "Publicação concluída"
+
+
+def test_sem_mudanca_confirma_sucesso_mantendo_versao_e_upload(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    primeira = publicar.publicar(dsn, dados, versao, False)
+    upload = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "778", 1, upload, "url")
+    linhas = execucoes.Linhas(aceitas=2, uploads={upload: (2, 0)})
+    assert publicar.publicar(dsn, dados, versao, False, execucao_id, linhas) is False
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status, versao_publicada, log_resumo FROM app.execucao_pipeline"
+        ).fetchone() == (
+            "sucesso", primeira, "Sem alterações; mantida a versão publicada"
+        )
+        assert db.execute("SELECT status FROM app.upload").fetchone()[0] == "publicado"
+
+
+def test_falha_registra_execucao_sem_tocar_em_serving_nem_no_upload(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    anterior = snapshot(dsn)
+    upload = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "779", 1, upload, "url")
+    linhas = execucoes.Linhas(aceitas=1, rejeitadas=2, uploads={upload: (1, 2)})
+    execucoes.falhar(dsn, execucao_id, "Falha nos testes de qualidade", linhas)
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            """SELECT status, linhas_aceitas, linhas_rejeitadas,
+                      versao_publicada, finalizado_em IS NOT NULL
+               FROM app.execucao_pipeline""",
+        ).fetchone() == ("falha", 1, 2, None, True)
+        assert db.execute("SELECT status, linhas_rejeitadas FROM app.upload").fetchone() == (
+            "em_revisao", 2
+        )
+    assert snapshot(dsn) == anterior
+    # Um callback tardio ou duplicado não rebaixa uma execução encerrada.
+    execucoes.falhar(dsn, execucao_id, "outro erro")
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status, log_resumo FROM app.execucao_pipeline"
+        ).fetchone() == ("falha", "Falha nos testes de qualidade")
+
+
+def test_iniciar_reutiliza_registro_enfileirado_e_e_idempotente(api_pg):
+    _, dsn, _, _ = api_pg
+    upload = criar_upload(dsn)
+    enfileirada = criar_execucao(dsn, upload, "enfileirado", None, 1)
+    assert execucoes.iniciar(dsn, "800", 1, upload, "url") == enfileirada
+    assert execucoes.iniciar(dsn, "800", 1, upload, "url") == enfileirada
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status, run_id_gh, run_attempt FROM app.execucao_pipeline"
+        ).fetchone() == ("executando", "800", 1)
+    with pytest.raises(RuntimeError):
+        execucoes.iniciar(dsn, "801", 1, criar_upload(dsn, "rejeitado"), "url")
+
+
+def test_execucao_sem_upload_valido_nao_publica(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    anterior = snapshot(dsn)
+    upload = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "802", 1, upload, "url")
+    # Outro upload deu as linhas da execução: a publicação é bloqueada e serving intacto.
+    linhas = execucoes.Linhas(aceitas=5, uploads={criar_upload(dsn): (5, 0)})
+    with pytest.raises(RuntimeError, match="sem linhas aceitas"):
+        publicar.publicar(dsn, dados, versao, False, execucao_id, linhas)
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status FROM app.execucao_pipeline"
+        ).fetchone() == ("executando",)
+        assert db.execute("SELECT status FROM app.upload WHERE id=%s", (upload,)).fetchone() == (
+            "em_revisao",
+        )
+    assert snapshot(dsn) == anterior

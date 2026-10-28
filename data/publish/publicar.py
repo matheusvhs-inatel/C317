@@ -30,6 +30,8 @@ from typing import Literal
 import psycopg
 from psycopg.types.json import Jsonb
 
+from execucoes import Linhas, bloquear_execucao, concluir, contar_linhas
+
 # (tabela em serving, tabela no gold). A ordem é a de carga: indicador antes de serie e
 # resumo_card, que têm FK para ele. As colunas são as mesmas dos dois lados — o teste
 # pub_colunas_iguais_ao_serving do dbt garante isso.
@@ -72,7 +74,8 @@ def checksum_publicacao(checksum_gold: str, relatorios: list[tuple]) -> str:
     return hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
 
 
-def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Literal[False]:
+def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool,
+             execucao_id: int | None = None, contagem: Linhas | None = None) -> str | Literal[False]:
     """Substitui serving atomicamente. Devolve a versão publicada ou False se nada mudou."""
     # psycopg: o bloco `with` faz commit no fim e rollback em qualquer exceção.
     # Mesmos parâmetros do scripts/check_infra.py e da API: o pooler do Supabase exige TLS, e um
@@ -80,14 +83,20 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Litera
     with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as conn, conn.cursor() as cur:
         # Protege também execuções locais concorrentes, além do concurrency do workflow.
         cur.execute("SELECT pg_advisory_xact_lock(31735)")
+        if execucao_id is not None:
+            if contagem is None:
+                raise RuntimeError("Contagem de linhas obrigatória para registrar a publicação")
+            upload_id = bloquear_execucao(cur, execucao_id, contagem)
         cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)}, publicado_por FROM app.relatorio ORDER BY id")
         origem_relatorios = cur.fetchall()
         relatorios = [linha[:-1] for linha in origem_relatorios]
         autores = {linha[0]: linha[-1] for linha in origem_relatorios}
         checksum = checksum_publicacao(versao[3], relatorios)
-        cur.execute("SELECT checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
+        cur.execute("SELECT checksum, versao FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
         atual = cur.fetchone()
         if atual and atual[0] == checksum and not forcar:
+            if execucao_id is not None:
+                concluir(cur, execucao_id, upload_id, atual[1], contagem, sem_mudanca=True)
             return False
         cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)} FROM serving.relatorio")
         relatorios_anteriores = {linha[0]: linha for linha in cur.fetchall()}
@@ -121,6 +130,8 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Litera
                     "versao": versao_publicada, "numero": linha[1], "ano": linha[2],
                 })),
             )
+        if execucao_id is not None:
+            concluir(cur, execucao_id, upload_id, versao_publicada, contagem, sem_mudanca=False)
     return versao_publicada
 
 
@@ -144,7 +155,9 @@ def main() -> None:
     if not os.environ.get("DATABASE_URL"):
         raise RuntimeError("variável DATABASE_URL não configurada")
     dsn = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
-    versao_publicada = publicar(dsn, dados, versao, args.forcar)
+    execucao_id = int(os.environ["EXECUCAO_ID"]) if os.environ.get("EXECUCAO_ID") else None
+    linhas = contar_linhas(args.duckdb) if execucao_id is not None else None
+    versao_publicada = publicar(dsn, dados, versao, args.forcar, execucao_id, linhas)
     if versao_publicada:
         print(f"Publicado: versão {versao_publicada} ({resumo})")
     else:
