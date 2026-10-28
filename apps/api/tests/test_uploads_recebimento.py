@@ -199,7 +199,7 @@ def test_xlsx_excessivo_e_recusado_antes_de_materializar_celulas(
         assert db.scalar(select(Auditoria)) is None
 
 
-def test_xlsx_le_apenas_o_layout_e_preserva_numeracao_e_formatos(api_uploads, monkeypatch):
+def test_xlsx_retem_apenas_o_layout_e_preserva_numeracao_e_formatos(api_uploads, monkeypatch):
     client, _, headers, storage = api_uploads
     livro = Workbook()
     folha = livro.active
@@ -225,13 +225,47 @@ def test_xlsx_le_apenas_o_layout_e_preserva_numeracao_e_formatos(api_uploads, mo
     assert resposta.json()["rejeicoes"] == [{"linha": 4, "motivo": 'leitos inválido: "-1"'}]
     assert leituras[0]["max_row"] == 1
     assert leituras[1]["min_row"] == 2
-    assert leituras[1]["max_col"] == 5
+    assert leituras[1]["max_col"] == 26
     (gravado,) = storage.objetos.values()
     assert gravado.decode("utf-8").splitlines() == [
         "periodo;cnpj;estabelecimento;leitos;ocupacao_pct",
         "2026-01;00000001000100;Hotel;24;58,5",
         "2026-02;00000002000100;Pousada;-1;40",
     ]
+    assert all(
+        len(linha.valores) == 5
+        for linha in planilhas._ler_xlsx(arquivo.getvalue(), "hospedagem")
+    )
+
+
+@pytest.mark.parametrize("posicao_extra", [0, 1, 2])
+@pytest.mark.parametrize("conteudo_extra", ["corrigir", 0, False])
+def test_xlsx_com_dados_so_fora_do_layout_tem_a_mesma_rejeicao_do_csv(
+    api_uploads, posicao_extra, conteudo_extra
+):
+    client, _, headers, storage = api_uploads
+    linhas = [
+        ["periodo", "visitantes"], ["2026-01", 10], [None, None],
+        [None, None], [None, None], ["2026-02", 20],
+    ]
+    extras = ["observacao", None, None, conteudo_extra, " \t ", None]
+    for linha, extra in zip(linhas, extras, strict=True):
+        linha.insert(posicao_extra, extra)
+    livro = Workbook()
+    for linha in linhas:
+        livro.active.append(linha)
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), "fluxo", "f.xlsx")
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["linhas_aceitas"] == 2
+    assert resposta.json()["linhas_rejeitadas"] == 1
+    assert resposta.json()["rejeicoes"] == [{"linha": 4, "motivo": "periodo vazio ou ausente"}]
+    conteudo_csv = "\n".join(";".join("" if c is None else str(c) for c in linha) for linha in linhas)
+    resultado_csv = planilhas.processar("fluxo", "f.csv", conteudo_csv.encode("utf-8"))
+    (gravado,) = storage.objetos.values()
+    assert gravado == resultado_csv.csv == b"periodo;visitantes\n2026-01;10\n;\n2026-02;20\n"
+    assert resultado_csv.rejeicoes == [(4, "periodo vazio ou ausente")]
 
 
 @pytest.mark.parametrize(

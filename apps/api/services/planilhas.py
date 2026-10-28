@@ -40,6 +40,12 @@ class Resultado:
     csv: bytes
 
 
+@dataclass
+class _Linha:
+    valores: list[str]
+    preenchida: bool
+
+
 # ---------------------------------------------------------------- conversões do silver
 
 
@@ -138,7 +144,7 @@ def nome_landing(nome: str) -> str:
     return re.sub(r"[^A-Za-z0-9_-]+", "-", ascii_).strip("-")[:80] or "planilha"
 
 
-def _ler_csv(conteudo: bytes) -> list[list[str]]:
+def _ler_csv(conteudo: bytes) -> list[_Linha]:
     try:
         texto = conteudo.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -151,7 +157,7 @@ def _ler_csv(conteudo: bytes) -> list[list[str]]:
     try:
         linhas = []
         for linha in csv.reader(io.StringIO(texto, newline=""), delimiter=separador, strict=True):
-            linhas.append(linha)
+            linhas.append(_Linha(linha, any(c.strip() for c in linha)))
             if len(linhas) > MAX_LINHAS + 1:
                 raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")
         return linhas
@@ -198,7 +204,7 @@ def _posicoes(tipo_dado: str, cabecalho: list[str]) -> dict[str, int]:
     return {coluna: cabecalho.index(coluna) for coluna in colunas}
 
 
-def _ler_xlsx(conteudo: bytes, tipo_dado: str) -> list[list[str]]:
+def _ler_xlsx(conteudo: bytes, tipo_dado: str) -> list[_Linha]:
     try:
         livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True)
         try:
@@ -216,21 +222,23 @@ def _ler_xlsx(conteudo: bytes, tipo_dado: str) -> list[list[str]]:
             if not cabecalhos:
                 return []
             posicao = _posicoes(tipo_dado, [_celula_xlsx(c, "") for c in cabecalhos[0]])
-            linhas = [list(posicao)]
+            linhas = [_Linha(list(posicao), True)]
             # Sem values_only: o formato da célula diz se o número é uma porcentagem.
-            with closing(folha.iter_rows(min_row=2, max_col=max(posicao.values()) + 1)) as dados:
+            with closing(folha.iter_rows(min_row=2, max_col=largura)) as dados:
                 for numero, linha in enumerate(dados, start=2):
                     if numero > MAX_LINHAS + 1:
                         raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")
                     if numero * largura > MAX_CELULAS:
                         raise PlanilhaInvalida(f"A planilha excede {MAX_CELULAS} células")
-                    linhas.append([
+                    valores = [
                         _celula_xlsx(
                             linha[i].value, coluna,
                             getattr(linha[i], "number_format", None) or "General",
                         )
                         for coluna, i in posicao.items()
-                    ])
+                    ]
+                    preenchida = any(c.value is not None and str(c.value).strip() for c in linha)
+                    linhas.append(_Linha(valores, preenchida))
             return linhas
         finally:
             livro.close()
@@ -258,17 +266,18 @@ def processar(tipo_dado: str, nome_arquivo: str, conteudo: bytes) -> Resultado:
 
     regras = LAYOUTS[tipo_dado]
     colunas = [campo for campo, _ in regras]
-    posicao = _posicoes(tipo_dado, linhas[0])
+    posicao = _posicoes(tipo_dado, linhas[0].valores)
 
     saida = io.StringIO(newline="")
     escritor = csv.writer(saida, delimiter=";", lineterminator="\n")
     escritor.writerow(colunas)
     aceitas, rejeicoes = 0, []
     for numero, linha in enumerate(linhas[1:], start=2):
-        if not any(celula.strip() for celula in linha):
+        if not linha.preenchida:
             continue  # linha em branco, comum no fim de planilhas
         valores = {
-            coluna: linha[i] if i < len(linha) else "" for coluna, i in posicao.items()
+            coluna: linha.valores[i] if i < len(linha.valores) else ""
+            for coluna, i in posicao.items()
         }
         # Linhas rejeitadas também vão para a landing: o bronze é cópia fiel e o silver as
         # registra na quarentena do run, com o mesmo motivo devolvido aqui.
