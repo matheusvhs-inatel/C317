@@ -43,8 +43,6 @@ TABELAS = [
     ("resumo_card", "pub_resumo_cards"),
 ]
 COLUNAS_RELATORIO = ("id", "numero", "ano", "titulo", "resumo", "tags", "url_pdf")
-# Tabelas do silver com o _upload_id que o bronze extrai do nome do arquivo (<id>__nome.csv).
-TABELAS_SILVER = ("silver_hospedagem", "silver_emprego", "silver_empresas", "silver_fluxo")
 
 
 def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], tuple]:
@@ -60,13 +58,21 @@ def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], t
 
 
 def ler_uploads(caminho: Path) -> list[int]:
-    """Uploads do painel com linhas aceitas no silver: o "qual arquivo" da auditoria da versão."""
+    """Uploads do painel com linhas que contribuem para os indicadores do gold."""
     import duckdb
 
-    uniao = " union ".join(f"select _upload_id from silver.{tabela}" for tabela in TABELAS_SILVER)
     with duckdb.connect(str(caminho), read_only=True) as gold:
+        # Mesmos filtros de fct_emprego_setor e fct_empresas_setor: CNAE fora do turismo não contribui.
         linhas = gold.sql(
-            f"select distinct _upload_id from ({uniao}) where _upload_id is not null order by 1"
+            """select distinct _upload_id from (
+                select _upload_id from silver.silver_hospedagem
+                union all
+                select _upload_id from silver.silver_emprego where setor is not null
+                union all
+                select _upload_id from silver.silver_empresas where setor is not null
+                union all
+                select _upload_id from silver.silver_fluxo
+            ) where _upload_id is not null order by 1"""
         ).fetchall()
     return [linha[0] for linha in linhas]
 
