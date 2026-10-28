@@ -1,4 +1,4 @@
-"""PDFs gerados em memória e Storage HTTP isolado para os testes de relatórios."""
+"""PDFs gerados em memória e Storage HTTP isolado para os testes de relatórios e uploads."""
 
 import json
 import threading
@@ -60,7 +60,8 @@ def storage_local(monkeypatch):
                 return self._responder(409)
             if (
                 self.headers.get("x-upsert") != "false"
-                or self.headers.get("Content-Type") != "application/pdf"
+                or self.headers.get("Content-Type")
+                not in ("application/pdf", "text/csv; charset=utf-8")
             ):
                 return self._responder(400)
             estado.objetos[caminho] = corpo
@@ -102,6 +103,7 @@ def storage_local(monkeypatch):
     monkeypatch.setattr(settings, "supabase_service_role_key", chave)
     monkeypatch.setattr(settings, "supabase_storage_bucket", "c317")
     monkeypatch.setattr(settings, "storage_reports_prefix", "relatorios/")
+    monkeypatch.setattr(settings, "storage_landing_prefix", "landing/")
     try:
         yield estado
     finally:

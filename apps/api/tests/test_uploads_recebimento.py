@@ -1,0 +1,303 @@
+"""Recebimento de planilhas (#30): validação espelhada do silver, landing e falhas.
+
+Roda em SQLite isolado com o Storage HTTP local de conftest.py; nunca toca a rede.
+"""
+
+import hashlib
+from datetime import datetime
+from io import BytesIO
+from secrets import token_urlsafe
+
+import pytest
+from fastapi.testclient import TestClient
+from openpyxl import Workbook
+from pydantic import SecretStr
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from config import settings
+from database import get_db
+from main import app
+from models.relatorio import Auditoria
+from models.upload import Upload
+from models.usuario import Usuario
+from services import planilhas
+from services.auth import emitir_token
+
+HOSPEDAGEM = (
+    "periodo;cnpj;estabelecimento;leitos;ocupacao_pct\n"
+    "2026-01;00.000.001/0001-00;Hotel Ipê;24;58,5\n"
+    "2026-01;123;Pousada Sem CNPJ;10;40\n"
+    "\n"
+    "2026/2;00000002000100;Pousada Sapucaí;12;61.5\n"
+    "02/2026;00000003000100;Hotel Vale;;70\n"
+)
+
+
+@pytest.fixture
+def api_uploads(monkeypatch, storage_local):
+    monkeypatch.setattr(settings, "jwt_secret", SecretStr(token_urlsafe(48)))
+    engine = create_engine(
+        "sqlite+pysqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    with engine.begin() as db:
+        db.exec_driver_sql("ATTACH DATABASE ':memory:' AS app")
+    for modelo in (Usuario, Upload, Auditoria):
+        modelo.__table__.create(engine)
+    headers = {}
+    with Session(engine) as db:
+        for indice, papel in enumerate(("admin", "editor", "leitor"), 1):
+            usuario = Usuario(
+                id=indice,
+                nome=papel,
+                email=f"{papel}@example.org",
+                senha_hash="hash-nao-utilizado-neste-teste",
+                papel=papel,
+                ativo=True,
+            )
+            db.add(usuario)
+            headers[papel] = {"Authorization": "Bearer " + emitir_token(usuario).access_token}
+        db.commit()
+
+    def get_test_db():
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = get_test_db
+    try:
+        with TestClient(app) as client:
+            yield client, engine, headers, storage_local
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def enviar(client, headers, conteudo, tipo="hospedagem", nome="ocupacao.csv"):
+    if isinstance(conteudo, str):
+        conteudo = conteudo.encode("utf-8")
+    return client.post(
+        "/api/v1/admin/uploads",
+        data={"tipo_dado": tipo},
+        files={"arquivo": (nome, conteudo, "application/octet-stream")},
+        headers=headers,
+    )
+
+
+@pytest.mark.parametrize("papel", ["admin", "editor"])
+def test_csv_valido_vai_para_a_landing_com_rejeicoes_e_auditoria(api_uploads, papel):
+    client, engine, headers, storage = api_uploads
+    resposta = enviar(client, headers[papel], HOSPEDAGEM)
+    assert resposta.status_code == 201
+    corpo = resposta.json()
+    assert corpo["status"] == "em_revisao"
+    assert (corpo["linhas_aceitas"], corpo["linhas_rejeitadas"]) == (2, 2)
+    # Cabeçalho é a linha 1; a linha em branco conta na numeração, mas não é dado.
+    assert corpo["rejeicoes"] == [
+        {"linha": 3, "motivo": 'cnpj inválido: "123"'},
+        {"linha": 6, "motivo": "leitos vazio ou ausente"},
+    ]
+    caminho = f"landing/hospedagem/{corpo['id']}__ocupacao.csv"
+    assert list(storage.objetos) == [caminho]
+    assert storage.objetos[caminho].decode("utf-8").splitlines() == [
+        "periodo;cnpj;estabelecimento;leitos;ocupacao_pct",
+        "2026-01;00.000.001/0001-00;Hotel Ipê;24;58,5",
+        "2026-01;123;Pousada Sem CNPJ;10;40",
+        "2026/2;00000002000100;Pousada Sapucaí;12;61.5",
+        "02/2026;00000003000100;Hotel Vale;;70",
+    ]
+    with Session(engine) as db:
+        upload = db.get(Upload, corpo["id"])
+        assert upload.caminho_landing == caminho
+        assert upload.hash_sha256 == hashlib.sha256(storage.objetos[caminho]).hexdigest()
+        assert upload.status == "em_revisao" and upload.nome_arquivo == "ocupacao.csv"
+        auditoria = db.scalar(select(Auditoria))
+        assert (auditoria.acao, auditoria.entidade) == ("recebeu", "upload")
+        assert auditoria.entidade_id == str(upload.id)
+        assert auditoria.usuario_id == upload.usuario_id
+        assert auditoria.detalhe["sha256"] == upload.hash_sha256
+        assert auditoria.detalhe["linhas_rejeitadas"] == 2
+
+
+def test_csv_do_excel_em_windows_1252_e_virgula_e_normalizado(api_uploads):
+    client, _, headers, storage = api_uploads
+    # O "ç" em Windows-1252 é um byte inválido em UTF-8, como no CSV que o Excel salva.
+    planilha = 'periodo,visitantes\r\n2026-01,1200\r\n2026-02,"1.350"\r\n2026-03,Março\r\n'
+    resposta = enviar(client, headers["admin"], planilha.encode("cp1252"), "fluxo", "fluxo.csv")
+    assert resposta.status_code == 201
+    assert resposta.json()["rejeicoes"] == [{"linha": 4, "motivo": 'visitantes inválido: "Março"'}]
+    (gravado,) = storage.objetos.values()
+    assert gravado.decode("utf-8") == (
+        "periodo;visitantes\n2026-01;1200\n2026-02;1.350\n2026-03;Março\n"
+    )
+
+
+def test_xlsx_e_convertido_como_o_excel_exportaria(api_uploads):
+    client, _, headers, storage = api_uploads
+    livro = Workbook()
+    folha = livro.active
+    folha.append(["Periodo", "CNPJ", "Estabelecimento", "Leitos", "Ocupacao_pct"])
+    # Data digitada vira datetime; CNPJ numérico perde os zeros; percentual vem float.
+    folha.append([datetime(2026, 1, 1), 1000100, "Hotel Ipê", 24, 58.5])
+    folha.append(["2026-02", "00000002000100", "Pousada", 12.0, 12.345])
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), nome="Ocupação Jan.xlsx")
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["linhas_aceitas"] == 2
+    ((caminho, gravado),) = storage.objetos.items()
+    assert caminho.endswith("__Ocupacao-Jan.csv")
+    assert gravado.decode("utf-8").splitlines() == [
+        "periodo;cnpj;estabelecimento;leitos;ocupacao_pct",
+        "2026-01;00000001000100;Hotel Ipê;24;58,5",
+        "2026-02;00000002000100;Pousada;12;12,345",
+    ]
+
+
+def test_mesmo_arquivo_reenviado_e_recusado_sem_nova_gravacao(api_uploads):
+    client, engine, headers, storage = api_uploads
+    assert enviar(client, headers["admin"], HOSPEDAGEM).status_code == 201
+    resposta = enviar(client, headers["editor"], HOSPEDAGEM, nome="outro-nome.csv")
+    assert resposta.status_code == 409
+    assert len(storage.objetos) == 1
+    with Session(engine) as db:
+        assert len(db.scalars(select(Upload)).all()) == 1
+
+
+@pytest.mark.parametrize(
+    ("tipo", "conteudo", "nome", "trecho"),
+    [
+        ("emprego", "periodo;cnae\n2025;5510801\n", "emprego.csv", "Colunas ausentes para emprego: vinculos"),
+        ("fluxo", "periodo;visitantes\n2026-13;10\nabc;\n", "fluxo.csv", "Nenhuma linha válida"),
+        ("fluxo", "periodo;visitantes\n", "fluxo.csv", "não tem linhas de dados"),
+        ("fluxo", "periodo;periodo;visitantes\n2026-01;x;1\n", "fluxo.csv", "colunas repetidas"),
+        ("fluxo", b"%PDF-1.7", "relatorio.pdf", "CSV ou XLSX"),
+        ("fluxo", b"PK\x03\x04corrompido", "fluxo.xlsx", "XLSX"),
+        ("fluxo", b"\x81\x8d\x8f\x90\x9d", "fluxo.csv", "Codificação"),
+    ],
+)
+def test_planilha_ilegivel_ou_fora_do_layout_nao_grava_nada(
+    api_uploads, tipo, conteudo, nome, trecho
+):
+    client, engine, headers, storage = api_uploads
+    resposta = enviar(client, headers["admin"], conteudo, tipo, nome)
+    assert resposta.status_code == 422
+    assert trecho in resposta.json()["detail"]
+    assert not storage.objetos
+    with Session(engine) as db:
+        assert db.scalar(select(Upload)) is None
+        assert db.scalar(select(Auditoria)) is None
+
+
+def test_tipo_de_dado_desconhecido_e_recusado(api_uploads):
+    client, _, headers, storage = api_uploads
+    assert enviar(client, headers["admin"], HOSPEDAGEM, tipo="hospedes").status_code == 422
+    assert not storage.objetos
+
+
+def test_limite_de_tamanho(api_uploads, monkeypatch):
+    client, _, headers, storage = api_uploads
+    monkeypatch.setattr(settings, "upload_max_bytes", 32)
+    assert enviar(client, headers["admin"], HOSPEDAGEM).status_code == 413
+    assert not storage.objetos
+
+
+def test_sem_sessao_ou_sem_papel_nao_recebe_nem_lista(api_uploads):
+    client, _, headers, storage = api_uploads
+    assert enviar(client, {}, HOSPEDAGEM).status_code == 401
+    assert enviar(client, headers["leitor"], HOSPEDAGEM).status_code == 403
+    assert client.get("/api/v1/admin/uploads").status_code == 401
+    assert client.get("/api/v1/admin/uploads", headers=headers["leitor"]).status_code == 403
+    assert not storage.objetos
+
+
+def test_nome_enviado_nao_escapa_da_pasta_do_tipo(api_uploads):
+    client, engine, headers, storage = api_uploads
+    resposta = enviar(client, headers["admin"], HOSPEDAGEM, nome="..\\..\\../segredo final.csv")
+    assert resposta.status_code == 201
+    (caminho,) = storage.objetos
+    assert caminho == f"landing/hospedagem/{resposta.json()['id']}__segredo-final.csv"
+    with Session(engine) as db:
+        assert db.get(Upload, resposta.json()["id"]).nome_arquivo == "segredo final.csv"
+
+
+def test_falha_no_storage_desfaz_o_registro_sem_expor_a_chave(api_uploads):
+    client, engine, headers, storage = api_uploads
+    storage.falhar_envio = True
+    resposta = enviar(client, headers["admin"], HOSPEDAGEM)
+    assert resposta.status_code == 502
+    assert settings.supabase_service_role_key not in resposta.text
+    with Session(engine) as db:
+        assert db.scalar(select(Upload)) is None
+
+
+def test_falha_na_auditoria_remove_a_planilha_da_landing(api_uploads):
+    client, engine, headers, storage = api_uploads
+
+    def falhar(sessao, *_):
+        if any(isinstance(item, Auditoria) for item in sessao.new):
+            raise SQLAlchemyError("falha simulada")
+
+    event.listen(Session, "before_flush", falhar)
+    try:
+        assert enviar(client, headers["admin"], HOSPEDAGEM).status_code == 503
+    finally:
+        event.remove(Session, "before_flush", falhar)
+    assert not storage.objetos
+    assert any(chamada[0] == "DELETE" for chamada in storage.chamadas)
+    with Session(engine) as db:
+        assert db.scalar(select(Upload)) is None
+
+
+def test_listagem_do_mais_recente_ao_mais_antigo_sem_rejeicoes(api_uploads):
+    client, _, headers, _ = api_uploads
+    primeiro = enviar(client, headers["admin"], HOSPEDAGEM).json()
+    segundo = enviar(client, headers["editor"], "periodo;visitantes\n2026-01;10\n", "fluxo", "f.csv").json()
+    resposta = client.get("/api/v1/admin/uploads", headers=headers["editor"])
+    assert resposta.status_code == 200
+    assert resposta.headers["Cache-Control"] == "no-store"
+    lista = resposta.json()
+    assert [item["id"] for item in lista] == [segundo["id"], primeiro["id"]]
+    assert set(lista[0]) == {
+        "id", "nome_arquivo", "tipo_dado", "status", "linhas_aceitas", "linhas_rejeitadas", "enviado_em",
+    }
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor", "valido"),
+    [
+        # numero_br / inteiro_br
+        ("leitos", "4.200", True),
+        ("leitos", "1.234,0", True),
+        ("leitos", "12,5", False),
+        ("leitos", "-1", False),
+        ("leitos", "1_000", False),
+        ("leitos", "3000000000", False),
+        ("ocupacao_pct", "61.5", True),
+        ("ocupacao_pct", "100,0", True),
+        ("ocupacao_pct", "100,1", False),
+        ("ocupacao_pct", "nan", False),
+        # periodo_para_data
+        ("periodo", "2025-01", True),
+        ("periodo", "2025/1", True),
+        ("periodo", "01/2025", True),
+        ("periodo", "2025", True),
+        ("periodo", "jan/2025", False),
+        ("periodo", "2025-13", False),
+        # so_digitos
+        ("cnpj", "00.000.001/0001-00", True),
+        ("cnpj", "0000000100010", False),
+    ],
+)
+def test_regras_espelham_as_conversoes_do_silver(campo, valor, valido):
+    regra = dict(planilhas.LAYOUTS["hospedagem"])[campo]
+    assert regra(valor) is valido
+
+
+@pytest.mark.parametrize(("cnae", "valido"), [("55", True), ("5510-8/01", True), ("5", False), ("55108011", False)])
+def test_cnae_aceita_de_2_a_7_digitos(cnae, valido):
+    for tipo in ("emprego", "empresas"):
+        assert dict(planilhas.LAYOUTS[tipo])["cnae"](cnae) is valido
