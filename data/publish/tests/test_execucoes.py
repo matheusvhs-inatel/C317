@@ -15,7 +15,7 @@ publicar = importlib.import_module("publicar")
 
 @pytest.fixture
 def duckdb_validacao(tmp_path):
-    import duckdb
+    duckdb = pytest.importorskip("duckdb")
 
     banco = tmp_path / "observatorio.duckdb"
     with duckdb.connect(str(banco)) as db:
