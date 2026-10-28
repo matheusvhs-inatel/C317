@@ -23,7 +23,7 @@ type Contexto = {
   motivoSaida: MotivoSaida;
   entrarComSenha: (email: string, senha: string) => Promise<void>;
   sair: (motivo?: "expirada") => void;
-  /** GET autenticado em `/api/v1<caminho>`. Em 401 encerra a sessão como expirada. */
+  /** Requisição autenticada a `/api/v1<caminho>`. Em 401 encerra a sessão como expirada. */
   buscarAdmin: <T,>(caminho: string, init?: RequestInit) => Promise<T>;
 };
 
