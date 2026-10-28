@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 import type { AuditoriaApi, EntidadeAuditada, EventoAuditoria, PaginaAuditoria } from "@/lib/admin/auditoria";
 
@@ -47,15 +47,21 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
     { status: "carregando" } | { status: "erro"; mensagem: string } | { status: "ok"; pagina: PaginaAuditoria }
   >({ status: "carregando" });
 
-  const carregar = useCallback(() => {
+  const [tentativa, setTentativa] = useState(0);
+
+  useEffect(() => {
+    // Com filtro trocado rapidamente, uma resposta antiga pode chegar depois da atual: ela é
+    // descartada para a tabela nunca mostrar eventos de um filtro que já não está selecionado.
+    let vigente = true;
     setEstado({ status: "carregando" });
     api
       .listar({ entidade: entidade || undefined, deslocamento, limite: POR_PAGINA })
-      .then((pagina) => setEstado({ status: "ok", pagina }))
-      .catch((falha: Error) => setEstado({ status: "erro", mensagem: falha.message }));
-  }, [api, entidade, deslocamento]);
-
-  useEffect(carregar, [carregar]);
+      .then((pagina) => vigente && setEstado({ status: "ok", pagina }))
+      .catch((falha: Error) => vigente && setEstado({ status: "erro", mensagem: falha.message }));
+    return () => {
+      vigente = false;
+    };
+  }, [api, entidade, deslocamento, tentativa]);
 
   const total = estado.status === "ok" ? estado.pagina.total : 0;
   const botao =
@@ -86,7 +92,7 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
         {estado.status === "carregando" ? (
           <Carregando rotulo="Carregando auditoria" className="h-48" />
         ) : estado.status === "erro" ? (
-          <Erro mensagem={estado.mensagem} aoTentarNovamente={carregar} />
+          <Erro mensagem={estado.mensagem} aoTentarNovamente={() => setTentativa((t) => t + 1)} />
         ) : estado.pagina.itens.length === 0 ? (
           <Vazio>Nenhum evento registrado{entidade ? " para este filtro" : ""} ainda.</Vazio>
         ) : (
