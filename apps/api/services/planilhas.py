@@ -150,7 +150,7 @@ def _ler_csv(conteudo: bytes) -> list[list[str]]:
     separador = ";" if ";" in texto.split("\n", 1)[0] else ","
     try:
         linhas = []
-        for linha in csv.reader(io.StringIO(texto, newline=""), delimiter=separador):
+        for linha in csv.reader(io.StringIO(texto, newline=""), delimiter=separador, strict=True):
             linhas.append(linha)
             if len(linhas) > MAX_LINHAS + 1:
                 raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")

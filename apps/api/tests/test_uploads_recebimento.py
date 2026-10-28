@@ -136,6 +136,19 @@ def test_csv_do_excel_em_windows_1252_e_virgula_e_normalizado(api_uploads):
     )
 
 
+def test_csv_com_aspas_escapadas_separador_e_quebra_de_linha_e_valido(api_uploads):
+    client, _, headers, storage = api_uploads
+    conteudo = (
+        "periodo;cnpj;estabelecimento;leitos;ocupacao_pct\n"
+        '2026-01;00000001000100;"Hotel; ""Ipê""\nCentro";24;58,5\n'
+    )
+    resposta = enviar(client, headers["admin"], conteudo)
+    assert resposta.status_code == 201, resposta.text
+    assert resposta.json()["linhas_aceitas"] == 1
+    assert resposta.json()["rejeicoes"] == []
+    assert list(storage.objetos.values()) == [conteudo.encode("utf-8")]
+
+
 def test_xlsx_e_convertido_como_o_excel_exportaria(api_uploads):
     client, _, headers, storage = api_uploads
     livro = Workbook()
@@ -300,6 +313,18 @@ def test_mesmo_arquivo_reenviado_e_recusado_sem_nova_gravacao(api_uploads):
         ("fluxo", b"%PDF-1.7", "relatorio.pdf", "CSV ou XLSX"),
         ("fluxo", b"PK\x03\x04corrompido", "fluxo.xlsx", "XLSX"),
         ("fluxo", b"\x81\x8d\x8f\x90\x9d", "fluxo.csv", "Codificação"),
+        (
+            "fluxo", 'periodo;visitantes\n2026-01;10\n2026-02;"20\n2026-03;30\n',
+            "fluxo.csv", "CSV malformado",
+        ),
+        (
+            "fluxo", 'periodo,visitantes\n2026-01,10\n2026-02,"20\n2026-03,30\n',
+            "fluxo.csv", "CSV malformado",
+        ),
+        (
+            "fluxo", 'periodo;visitantes\n2026-01;10\n2026-02;"20"x\n',
+            "fluxo.csv", "CSV malformado",
+        ),
     ],
 )
 def test_planilha_ilegivel_ou_fora_do_layout_nao_grava_nada(
