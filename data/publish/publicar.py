@@ -111,21 +111,23 @@ def publicar(
         relatorios = [linha[:-1] for linha in origem_relatorios]
         autores = {linha[0]: linha[-1] for linha in origem_relatorios}
         checksum = checksum_publicacao(versao[3], relatorios)
-        cur.execute("SELECT checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
+        cur.execute("SELECT versao, checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
         atual = cur.fetchone()
-        if atual and atual[0] == checksum and not forcar:
+        if atual and atual[1] == checksum and not forcar:
             # Conteúdo igual, mas a origem pode ter mudado (nova planilha com os mesmos dados):
             # registra a nova procedência sem criar versão.
             cur.execute(
-                """SELECT entidade_id, detalhe->'uploads' FROM app.auditoria
-                   WHERE entidade = 'versao' ORDER BY ocorrido_em DESC, id DESC LIMIT 1"""
+                """SELECT detalhe->'uploads' FROM app.auditoria
+                   WHERE entidade = 'versao' AND entidade_id = %s
+                   ORDER BY ocorrido_em DESC, id DESC LIMIT 1""",
+                (atual[0],),
             )
             ultimo = cur.fetchone()
-            if ultimo and sorted(ultimo[1] or []) != sorted(uploads):
+            if ultimo is None or sorted(ultimo[0] or []) != sorted(uploads):
                 cur.execute(
                     """INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
                        VALUES (NULL, 'atualizou_procedencia', 'versao', %s, %s)""",
-                    (ultimo[0], Jsonb({"checksum": checksum, "uploads": list(uploads)})),
+                    (atual[0], Jsonb({"checksum": checksum, "uploads": list(uploads)})),
                 )
             return False
         # Snapshot de nome/e-mail no evento: a trilha não muda se o cadastro mudar depois.

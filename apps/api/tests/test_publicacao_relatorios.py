@@ -318,3 +318,75 @@ def test_publicacao_dos_dados_registra_versao_e_uploads(api_pg, gold):
     assert publicar.publicar(dsn, dados, versao, False, [7, 9]) is False
     with psycopg.connect(dsn) as db:
         assert db.execute("SELECT count(*) FROM app.auditoria").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("missing_prior_audit", [False, True])
+@pytest.mark.parametrize("new_uploads", [[8, 9], []])
+def test_provenance_changes_keep_serving_and_do_not_duplicate_events(
+    api_pg, gold, missing_prior_audit, new_uploads
+):
+    _, dsn, _, _ = api_pg
+    data, version = gold
+    published = publicar.publicar(dsn, data, version, False, [7, 9])
+    previous = snapshot(dsn)
+    if missing_prior_audit:
+        # Versões publicadas antes da implantação da trilha não têm evento de origem.
+        with psycopg.connect(dsn) as db:
+            db.execute("DELETE FROM app.auditoria")
+    assert publicar.publicar(dsn, data, version, False, new_uploads) is False
+    assert snapshot(dsn) == previous
+    with psycopg.connect(dsn) as db:
+        events = db.execute(
+            "SELECT entidade_id, detalhe FROM app.auditoria"
+            " WHERE acao='atualizou_procedencia'"
+        ).fetchall()
+    assert len(events) == 1
+    assert events[0][0] == published
+    assert events[0][1]["uploads"] == new_uploads
+    assert events[0][1]["checksum"] == previous["versao"][0][3]
+    assert publicar.publicar(dsn, data, version, False, new_uploads[::-1]) is False
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT count(*) FROM app.auditoria WHERE acao='atualizou_procedencia'"
+        ).fetchone()[0] == 1
+
+
+def test_receipt_and_publication_events_preserve_author_snapshots(api_pg, pdf_valido, gold):
+    client, dsn, headers, _ = api_pg
+    data, version = gold
+    assert enviar(api_pg, pdf_valido).status_code == 201
+    with psycopg.connect(dsn) as db:
+        db.execute("UPDATE app.usuario SET nome='Gestor na publicação', email='novo@example.org'")
+    publicar.publicar(dsn, data, version, False)
+    with psycopg.connect(dsn) as db:
+        db.execute("UPDATE app.usuario SET nome='Cadastro atual', email='atual@example.org'")
+    for _ in range(2):
+        response = client.get("/api/v1/admin/auditoria", headers=headers)
+        assert response.status_code == 200
+        events = response.json()["itens"]
+        receipt = next(e for e in events if e["acao"] == "recebeu")
+        publication = next(
+            e for e in events if e["entidade"] == "relatorio" and e["acao"] == "publicou"
+        )
+        assert receipt["autor"] == {"nome": "Gestor de teste", "email": "gestor@example.org"}
+        assert publication["autor"] == {"nome": "Gestor na publicação", "email": "novo@example.org"}
+        assert all("autor" not in e["detalhe"] for e in events)
+
+
+def test_provenance_audit_failure_keeps_serving_unchanged(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    data, version = gold
+    publicar.publicar(dsn, data, version, False, [7])
+    previous = snapshot(dsn)
+    with psycopg.connect(dsn) as db:
+        db.execute("""ALTER TABLE app.auditoria ADD CONSTRAINT blocked_provenance_test
+            CHECK (acao <> 'atualizou_procedencia')""")
+    try:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            publicar.publicar(dsn, data, version, False, [8])
+        assert snapshot(dsn) == previous
+        with psycopg.connect(dsn) as db:
+            assert db.execute("SELECT count(*) FROM app.auditoria").fetchone()[0] == 1
+    finally:
+        with psycopg.connect(dsn) as db:
+            db.execute("ALTER TABLE app.auditoria DROP CONSTRAINT blocked_provenance_test")
