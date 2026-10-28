@@ -1,18 +1,76 @@
-"""Ações administrativas sobre uploads recebidos (envio na task #30, UI na #31)."""
+"""Uploads de planilhas pelo painel: envio e listagem (#30) e pedido de publicação (#32)."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Response
+from fastapi import APIRouter, Depends, File, Form, Path, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from database import get_db
 from dependencies import exigir_editor
 from models.usuario import Usuario
 from schemas.auth import ErroAutenticacao
-from schemas.upload import PublicacaoEnfileirada
+from schemas.upload import PublicacaoEnfileirada, TipoDado, UploadRecebido, UploadResumo
 from services import uploads
 
 router = APIRouter()
+
+ERROS_SESSAO = {
+    401: "Sessão inválida ou expirada",
+    403: "Permissão insuficiente",
+}
+
+
+@router.get(
+    "",
+    response_model=list[UploadResumo],
+    responses={
+        codigo: {"model": ErroAutenticacao, "description": descricao}
+        for codigo, descricao in {**ERROS_SESSAO, 503: "Serviço indisponível"}.items()
+    },
+)
+def listar(
+    resposta: Response,
+    db: Annotated[Session, Depends(get_db)],
+):
+    """Lista os 200 uploads mais recentes, do mais novo para o mais antigo."""
+    resposta.headers["Cache-Control"] = "no-store"
+    return uploads.listar(db)
+
+
+@router.post(
+    "",
+    status_code=201,
+    response_model=UploadRecebido,
+    responses={
+        codigo: {"model": ErroAutenticacao, "description": descricao}
+        for codigo, descricao in {
+            **ERROS_SESSAO,
+            409: "Planilha já enviada",
+            413: "Planilha excede o tamanho permitido",
+            502: "Falha no Storage",
+            503: "Serviço indisponível",
+        }.items()
+    },
+)
+def enviar(
+    resposta: Response,
+    usuario: Annotated[Usuario, Depends(exigir_editor)],
+    db: Annotated[Session, Depends(get_db)],
+    tipo_dado: Annotated[TipoDado, Form()],
+    arquivo: Annotated[
+        UploadFile,
+        File(description="CSV (separado por ; ou ,) ou XLSX, até 5 MiB por padrão"),
+    ],
+):
+    """Valida a planilha contra o layout do tipo e a grava na landing do pipeline.
+
+    Linhas inválidas não barram o envio: voltam em `rejeicoes` com o motivo, o mesmo da
+    quarentena do silver. Responde 422 quando o arquivo não pode ser lido, faltam colunas
+    do layout ou nenhuma linha é válida; nesses casos nada é gravado.
+    """
+    resposta.headers["Cache-Control"] = "no-store"
+    conteudo = uploads.ler_planilha(arquivo)
+    return uploads.receber(db, usuario, tipo_dado, arquivo.filename or "", conteudo)
 
 
 @router.post(

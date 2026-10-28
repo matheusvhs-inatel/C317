@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # (ex.: ^https://observatorio-turismo-[a-z0-9-]+\.vercel\.app$). Vazio = só a lista acima.
     cors_origin_regex: str | None = None
 
-    # Supabase Storage, onde ficam os PDFs dos relatórios. A chave é de uso exclusivo do servidor.
+    # Supabase Storage: PDFs dos relatórios e planilhas da landing. A chave é de uso exclusivo do servidor.
     supabase_url: str = ""
     supabase_service_role_key: str = ""
     supabase_storage_bucket: str = "c317"
@@ -32,13 +32,16 @@ class Settings(BaseSettings):
     relatorio_max_bytes: int = Field(
         default=10 * 1024 * 1024, ge=1, le=50 * 1024 * 1024
     )
+    # Landing lida pelo pipeline (data/publish/montar_landing.py): <prefixo><tipo>/<id>__<nome>.csv
+    storage_landing_prefix: str = "landing/"
+    upload_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1, le=50 * 1024 * 1024)
 
-    @field_validator("storage_reports_prefix")
+    @field_validator("storage_reports_prefix", "storage_landing_prefix")
     @classmethod
-    def validar_prefixo_relatorios(cls, valor: str) -> str:
+    def validar_prefixo_storage(cls, valor: str) -> str:
         partes = valor.strip("/").split("/")
         if any(not parte or parte in (".", "..") or "\\" in parte for parte in partes):
-            raise ValueError("STORAGE_REPORTS_PREFIX deve indicar uma pasta válida")
+            raise ValueError("O prefixo do Storage deve indicar uma pasta válida")
         return "/".join(partes) + "/"
 
     # Sem chave configurada, só a autenticação fica indisponível; o portal segue público.
