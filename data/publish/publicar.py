@@ -14,6 +14,10 @@ Proteções:
 serving.relatorio espelha um snapshot de app.relatorio na mesma transação. O checksum final
 combina o checksum do gold com esse snapshot, inclusive quando só os relatórios mudaram.
 
+Auditoria (UC13), também na mesma transação: cada versão publicada gera um evento `publicou`
+da entidade `versao`, com os uploads do painel que ela contém, e cada relatório que entrou ou
+mudou gera um `publicou` da entidade `relatorio`.
+
 Precisa de DATABASE_URL. Nunca imprime a URL: erros do driver saem só com o tipo da exceção.
 """
 
@@ -39,6 +43,8 @@ TABELAS = [
     ("resumo_card", "pub_resumo_cards"),
 ]
 COLUNAS_RELATORIO = ("id", "numero", "ano", "titulo", "resumo", "tags", "url_pdf")
+# Tabelas do silver com o _upload_id que o bronze extrai do nome do arquivo (<id>__nome.csv).
+TABELAS_SILVER = ("silver_hospedagem", "silver_emprego", "silver_empresas", "silver_fluxo")
 
 
 def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], tuple]:
@@ -51,6 +57,18 @@ def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], t
             dados[destino] = (relacao.columns, relacao.fetchall())
         versao = gold.sql("select versao, gerado_em, linhas, checksum from gold.pub_versao").fetchone()
     return dados, versao
+
+
+def ler_uploads(caminho: Path) -> list[int]:
+    """Uploads do painel com linhas aceitas no silver: o "qual arquivo" da auditoria da versão."""
+    import duckdb
+
+    uniao = " union ".join(f"select _upload_id from silver.{tabela}" for tabela in TABELAS_SILVER)
+    with duckdb.connect(str(caminho), read_only=True) as gold:
+        linhas = gold.sql(
+            f"select distinct _upload_id from ({uniao}) where _upload_id is not null order by 1"
+        ).fetchall()
+    return [linha[0] for linha in linhas]
 
 
 def exportar_quarentena(caminho_duckdb: Path, destino: Path) -> int:
@@ -72,7 +90,9 @@ def checksum_publicacao(checksum_gold: str, relatorios: list[tuple]) -> str:
     return hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
 
 
-def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Literal[False]:
+def publicar(
+    dsn: str, dados: dict, versao: tuple, forcar: bool, uploads: list[int] | tuple = ()
+) -> str | Literal[False]:
     """Substitui serving atomicamente. Devolve a versão publicada ou False se nada mudou."""
     # psycopg: o bloco `with` faz commit no fim e rollback em qualquer exceção.
     # Mesmos parâmetros do scripts/check_infra.py e da API: o pooler do Supabase exige TLS, e um
@@ -111,6 +131,14 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Litera
             "INSERT INTO serving.versao (versao, gerado_em, linhas, checksum) VALUES (%s, %s, %s, %s)",
             (versao_publicada, agora, versao[2], checksum),
         )
+        # Sem usuário: quem pediu a publicação está no evento solicitou_publicacao do upload.
+        cur.execute(
+            """INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
+               VALUES (NULL, 'publicou', 'versao', %s, %s)""",
+            (versao_publicada, Jsonb({
+                "linhas": versao[2], "checksum": checksum, "uploads": list(uploads),
+            })),
+        )
         for linha in relatorios:
             if relatorios_anteriores.get(linha[0]) == linha:
                 continue
@@ -144,7 +172,7 @@ def main() -> None:
     if not os.environ.get("DATABASE_URL"):
         raise RuntimeError("variável DATABASE_URL não configurada")
     dsn = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
-    versao_publicada = publicar(dsn, dados, versao, args.forcar)
+    versao_publicada = publicar(dsn, dados, versao, args.forcar, ler_uploads(args.duckdb))
     if versao_publicada:
         print(f"Publicado: versão {versao_publicada} ({resumo})")
     else:

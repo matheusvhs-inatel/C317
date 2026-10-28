@@ -187,6 +187,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Lista os eventos de auditoria, do mais recente para o mais antigo.
+         */
+        get: operations["listar_api_v1_admin_auditoria_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/me": {
         parameters: {
             query?: never;
@@ -224,6 +244,13 @@ export interface components {
              */
             gerado_em: string;
         };
+        /** Autor */
+        Autor: {
+            /** Nome */
+            nome: string;
+            /** Email */
+            email: string;
+        };
         /** Body_enviar_api_v1_admin_relatorios_post */
         Body_enviar_api_v1_admin_relatorios_post: {
             /** Numero */
@@ -253,6 +280,30 @@ export interface components {
         ErroAutenticacao: {
             /** Detail */
             detail: string;
+        };
+        /**
+         * EventoAuditoria
+         * @description Um registro de app.auditoria. `autor` nulo indica o pipeline (publicação automática).
+         */
+        EventoAuditoria: {
+            /** Id */
+            id: number;
+            /**
+             * Ocorrido Em
+             * Format: date-time
+             */
+            ocorrido_em: string;
+            /** Acao */
+            acao: string;
+            /** Entidade */
+            entidade: string;
+            /** Entidade Id */
+            entidade_id: string;
+            autor: components["schemas"]["Autor"] | null;
+            /** Detalhe */
+            detalhe: {
+                [key: string]: unknown;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -288,6 +339,13 @@ export interface components {
              * Format: password
              */
             senha: string;
+        };
+        /** PaginaAuditoria */
+        PaginaAuditoria: {
+            /** Itens */
+            itens: components["schemas"]["EventoAuditoria"][];
+            /** Total */
+            total: number;
         };
         /**
          * PontoSerie
@@ -715,6 +773,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Serviço indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    listar_api_v1_admin_auditoria_get: {
+        parameters: {
+            query?: {
+                /** @description upload, relatorio ou versao (publicação dos dados) */
+                entidade?: ("upload" | "relatorio" | "versao") | null;
+                limite?: number;
+                deslocamento?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginaAuditoria"];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Serviço indisponível */
