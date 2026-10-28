@@ -114,7 +114,23 @@ def publicar(
         cur.execute("SELECT checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
         atual = cur.fetchone()
         if atual and atual[0] == checksum and not forcar:
+            # Conteúdo igual, mas a origem pode ter mudado (nova planilha com os mesmos dados):
+            # registra a nova procedência sem criar versão.
+            cur.execute(
+                """SELECT entidade_id, detalhe->'uploads' FROM app.auditoria
+                   WHERE entidade = 'versao' ORDER BY ocorrido_em DESC, id DESC LIMIT 1"""
+            )
+            ultimo = cur.fetchone()
+            if ultimo and sorted(ultimo[1] or []) != sorted(uploads):
+                cur.execute(
+                    """INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
+                       VALUES (NULL, 'atualizou_procedencia', 'versao', %s, %s)""",
+                    (ultimo[0], Jsonb({"checksum": checksum, "uploads": list(uploads)})),
+                )
             return False
+        # Snapshot de nome/e-mail no evento: a trilha não muda se o cadastro mudar depois.
+        cur.execute("SELECT id, nome, email FROM app.usuario")
+        cadastro = {uid: {"nome": nome, "email": email} for uid, nome, email in cur.fetchall()}
         cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)} FROM serving.relatorio")
         relatorios_anteriores = {linha[0]: linha for linha in cur.fetchall()}
 
@@ -153,6 +169,7 @@ def publicar(
                    VALUES (%s, 'publicou', 'relatorio', %s, %s)""",
                 (autores[linha[0]], str(linha[0]), Jsonb({
                     "versao": versao_publicada, "numero": linha[1], "ano": linha[2],
+                    **({"autor": cadastro[autores[linha[0]]]} if autores[linha[0]] in cadastro else {}),
                 })),
             )
     return versao_publicada

@@ -29,18 +29,27 @@ def listar(
         linhas = db.execute(consulta).all()
     except SQLAlchemyError:
         raise HTTPException(503, "Não foi possível consultar a auditoria") from None
-    return PaginaAuditoria(
-        total=total,
-        itens=[
-            EventoAuditoria(
-                id=evento.id,
-                ocorrido_em=evento.ocorrido_em,
-                acao=evento.acao,
-                entidade=evento.entidade,
-                entidade_id=evento.entidade_id,
-                autor=Autor(nome=nome, email=email) if nome is not None else None,
-                detalhe=evento.detalhe,
-            )
-            for evento, nome, email in linhas
-        ],
+    return PaginaAuditoria(total=total, itens=[_evento(*linha) for linha in linhas])
+
+
+def _evento(evento: Auditoria, nome: str | None, email: str | None) -> EventoAuditoria:
+    # Prefere o snapshot gravado no evento; o cadastro atual só cobre eventos antigos.
+    detalhe = dict(evento.detalhe or {})
+    snapshot = detalhe.pop("autor", None)
+    if isinstance(snapshot, dict) and snapshot.get("nome") and snapshot.get("email"):
+        autor = Autor(nome=snapshot["nome"], email=snapshot["email"])
+    elif nome is not None:
+        autor = Autor(nome=nome, email=email)
+    elif evento.usuario_id is not None:
+        autor = Autor(nome="Usuário removido", email="")
+    else:
+        autor = None
+    return EventoAuditoria(
+        id=evento.id,
+        ocorrido_em=evento.ocorrido_em,
+        acao=evento.acao,
+        entidade=evento.entidade,
+        entidade_id=evento.entidade_id,
+        autor=autor,
+        detalhe=detalhe,
     )

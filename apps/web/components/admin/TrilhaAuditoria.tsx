@@ -17,6 +17,7 @@ const ACOES: Record<string, string> = {
   recebeu: "Recebeu",
   solicitou_publicacao: "Solicitou publicação",
   publicou: "Publicou",
+  atualizou_procedencia: "Atualizou procedência",
 };
 
 const ENTIDADES: Record<string, string> = { upload: "Planilha", relatorio: "Relatório", versao: "Versão" };
