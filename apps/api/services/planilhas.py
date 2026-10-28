@@ -156,7 +156,7 @@ def _ler_csv(conteudo: bytes) -> list[list[str]]:
         raise PlanilhaInvalida("CSV malformado") from None
 
 
-def _celula_xlsx(valor: object, coluna: str) -> str:
+def _celula_xlsx(valor: object, coluna: str, formato: str = "General") -> str:
     """Texto equivalente ao que a célula teria num CSV exportado pelo Excel em português."""
     if valor is None:
         return ""
@@ -165,6 +165,9 @@ def _celula_xlsx(valor: object, coluna: str) -> str:
         return valor.strftime("%Y-%m")
     if isinstance(valor, bool):
         return str(valor)
+    if isinstance(valor, (int, float)) and "%" in formato:
+        # "58,5%" digitado é guardado como 0,585: vale o número que o gestor vê na planilha.
+        valor = round(valor * 100, 10)
     if isinstance(valor, int):
         # CNPJ digitado como número perde os zeros à esquerda.
         return str(valor).zfill(14) if coluna == "cnpj" else str(valor)
@@ -181,8 +184,9 @@ def _ler_xlsx(conteudo: bytes) -> list[list[str]]:
         livro = load_workbook(io.BytesIO(conteudo), read_only=True, data_only=True)
         try:
             brutas = []
-            for linha in livro.worksheets[0].iter_rows(values_only=True):
-                brutas.append(linha)
+            # Sem values_only: o formato da célula diz se o número é uma porcentagem.
+            for linha in livro.worksheets[0].iter_rows():
+                brutas.append([(c.value, getattr(c, "number_format", None) or "General") for c in linha])
                 if len(brutas) > MAX_LINHAS + 1:
                     raise PlanilhaInvalida(f"A planilha excede {MAX_LINHAS} linhas")
         finally:
@@ -194,10 +198,13 @@ def _ler_xlsx(conteudo: bytes) -> list[list[str]]:
         raise PlanilhaInvalida("Não foi possível ler o arquivo XLSX") from None
     if not brutas:
         return []
-    cabecalho = [_celula_xlsx(valor, "") for valor in brutas[0]]
+    cabecalho = [_celula_xlsx(valor, "") for valor, _ in brutas[0]]
     colunas = [c.strip().lower() for c in cabecalho]
     return [cabecalho] + [
-        [_celula_xlsx(valor, colunas[i] if i < len(colunas) else "") for i, valor in enumerate(linha)]
+        [
+            _celula_xlsx(valor, colunas[i] if i < len(colunas) else "", formato)
+            for i, (valor, formato) in enumerate(linha)
+        ]
         for linha in brutas[1:]
     ]
 
@@ -220,7 +227,9 @@ def processar(tipo_dado: str, nome_arquivo: str, conteudo: bytes) -> Resultado:
     regras = LAYOUTS[tipo_dado]
     colunas = [campo for campo, _ in regras]
     cabecalho = [coluna.strip().lower() for coluna in linhas[0]]
-    if len(set(cabecalho)) != len(cabecalho):
+    # Colunas sem nome são ignoradas: o Excel exporta "a;b;;" quando sobra formatação à direita.
+    nomeadas = [coluna for coluna in cabecalho if coluna]
+    if len(set(nomeadas)) != len(nomeadas):
         raise PlanilhaInvalida("O cabeçalho tem colunas repetidas")
     ausentes = [coluna for coluna in colunas if coluna not in cabecalho]
     if ausentes:

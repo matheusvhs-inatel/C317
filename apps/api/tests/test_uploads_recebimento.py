@@ -301,3 +301,41 @@ def test_regras_espelham_as_conversoes_do_silver(campo, valor, valido):
 def test_cnae_aceita_de_2_a_7_digitos(cnae, valido):
     for tipo in ("emprego", "empresas"):
         assert dict(planilhas.LAYOUTS[tipo])["cnae"](cnae) is valido
+
+
+def test_colunas_vazias_sobrando_no_fim_sao_ignoradas(api_uploads):
+    """O Excel exporta "a;b;;" quando sobra formatação à direita dos dados."""
+    client, _, headers, storage = api_uploads
+    csv = "periodo;visitantes;;\n2026-01;100;;\n"
+    assert enviar(client, headers["admin"], csv, "fluxo", "f.csv").status_code == 201
+    livro = Workbook()
+    livro.active.append(["periodo", "visitantes", None, None])
+    livro.active.append(["2026-02", 120, None, None])
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), "fluxo", "f.xlsx")
+    assert resposta.status_code == 201, resposta.text
+    assert sorted(o.decode("utf-8") for o in storage.objetos.values()) == [
+        "periodo;visitantes\n2026-01;100\n",
+        "periodo;visitantes\n2026-02;120\n",
+    ]
+
+
+def test_porcentagem_do_excel_vira_o_numero_exibido(api_uploads):
+    """58,5% digitado no Excel é guardado como 0,585; publicar 0,585 seria um dado errado."""
+    client, _, headers, storage = api_uploads
+    livro = Workbook()
+    folha = livro.active
+    folha.append(["periodo", "cnpj", "estabelecimento", "leitos", "ocupacao_pct"])
+    folha.append(["2026-01", "00000001000100", "Hotel", 20, 0.585])
+    folha.append(["2026-01", "00000002000100", "Pousada", 10, 1.2])
+    folha["E2"].number_format = "0.0%"
+    folha["E3"].number_format = "0%"
+    arquivo = BytesIO()
+    livro.save(arquivo)
+    resposta = enviar(client, headers["admin"], arquivo.getvalue(), nome="h.xlsx")
+    assert resposta.status_code == 201, resposta.text
+    # 120% fica fora do intervalo do silver e volta como rejeitada, com o valor exibido.
+    assert resposta.json()["rejeicoes"] == [{"linha": 3, "motivo": 'ocupacao_pct inválido: "120"'}]
+    (gravado,) = storage.objetos.values()
+    assert gravado.decode("utf-8").splitlines()[1] == "2026-01;00000001000100;Hotel;20;58,5"
