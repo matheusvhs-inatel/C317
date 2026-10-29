@@ -456,7 +456,6 @@ def test_execucao_sem_upload_valido_nao_publica(api_pg, gold):
 def test_execucao_do_cron_publica_todos_os_uploads_em_revisao_da_landing(api_pg, gold):
     _, dsn, _, _ = api_pg
     dados, versao = gold
-    anterior = snapshot(dsn)
     novo = criar_upload(dsn)
     ja_publicado = criar_upload(dsn, "publicado")
     fora_da_landing = criar_upload(dsn)
