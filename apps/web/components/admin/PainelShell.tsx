@@ -10,6 +10,7 @@ const ROTULO_PAPEL = { admin: "Administrador", editor: "Editor" } as const;
 const NAV = [
   { href: "/admin", rotulo: "Início" },
   { href: "/admin/relatorios", rotulo: "Relatórios" },
+  { href: "/admin/auditoria", rotulo: "Auditoria" },
 ];
 
 /** Moldura do painel administrativo: separada do portal público, com identificação e saída. */

@@ -491,6 +491,122 @@
         ]
       }
     },
+    "/api/v1/admin/auditoria": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Listar",
+        "description": "Lista os eventos de auditoria, do mais recente para o mais antigo.",
+        "operationId": "listar_api_v1_admin_auditoria_get",
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entidade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "upload",
+                    "relatorio",
+                    "versao"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "upload, relatorio ou versao (publicação dos dados)",
+              "title": "Entidade"
+            },
+            "description": "upload, relatorio ou versao (publicação dos dados)"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "deslocamento",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Deslocamento"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaAuditoria"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/uploads": {
       "get": {
         "tags": [
@@ -837,6 +953,24 @@
         "title": "Atualizacao",
         "description": "Identificação da publicação mais recente."
       },
+      "Autor": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "email"
+        ],
+        "title": "Autor"
+      },
       "Body_enviar_api_v1_admin_relatorios_post": {
         "properties": {
           "numero": {
@@ -923,6 +1057,58 @@
           "detail"
         ],
         "title": "ErroAutenticacao"
+      },
+      "EventoAuditoria": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "ocorrido_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ocorrido Em"
+          },
+          "acao": {
+            "type": "string",
+            "title": "Acao"
+          },
+          "entidade": {
+            "type": "string",
+            "title": "Entidade"
+          },
+          "entidade_id": {
+            "type": "string",
+            "title": "Entidade Id"
+          },
+          "autor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Autor"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "detalhe": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detalhe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ocorrido_em",
+          "acao",
+          "entidade",
+          "entidade_id",
+          "autor",
+          "detalhe"
+        ],
+        "title": "EventoAuditoria",
+        "description": "Um registro de app.auditoria. `autor` nulo indica o pipeline (publicação automática)."
       },
       "HTTPValidationError": {
         "properties": {
@@ -1019,6 +1205,27 @@
           "senha"
         ],
         "title": "Login"
+      },
+      "PaginaAuditoria": {
+        "properties": {
+          "itens": {
+            "items": {
+              "$ref": "#/components/schemas/EventoAuditoria"
+            },
+            "type": "array",
+            "title": "Itens"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "itens",
+          "total"
+        ],
+        "title": "PaginaAuditoria"
       },
       "PontoSerie": {
         "properties": {
