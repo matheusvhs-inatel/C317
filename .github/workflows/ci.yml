@@ -29,8 +29,6 @@ jobs:
         run: python -m pytest -q tests
       - name: Conferir contrato OpenAPI versionado
         run: python apps/api/scripts/exportar_openapi.py --verificar
-      - name: Testar scripts do pipeline
-        run: python -m pytest -q data/publish/tests
 
   publicacao_relatorios:
     name: Publicação de relatórios (PostgreSQL)
@@ -94,7 +92,9 @@ jobs:
           cache: pip
           cache-dependency-path: data/requirements.txt
       - name: Instalar dependências do dbt
-        run: python -m pip install -r data/requirements.txt
+        run: python -m pip install -r data/requirements.txt pytest==9.1.1
+      - name: Testar scripts do pipeline
+        run: python -m pytest -q data/publish/tests
       - name: Construir modelos e executar testes com dados fictícios
         working-directory: data
         env:

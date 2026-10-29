@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FileText, FileUp, Workflow } from "lucide-react";
+import { FileText, FileUp, History, Workflow } from "lucide-react";
 import { PageHeading } from "@/components/PageHeading";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -42,6 +42,23 @@ export default function PainelInicialPage() {
                 <h2 className="text-lg font-semibold">Relatórios em PDF</h2>
                 <p className="text-sm text-on-surface-variant">
                   Envie a versão final de um relatório para publicação no portal.
+                </p>
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-primary">Abrir</p>
+              </div>
+            </div>
+          </Link>
+        </li>
+        <li>
+          <Link
+            href="/admin/auditoria"
+            className="block h-full rounded-xl border border-outline-variant bg-white p-5 transition-colors hover:border-primary hover:bg-surface-low"
+          >
+            <div className="flex items-start gap-3">
+              <History aria-hidden className="mt-0.5 size-6 shrink-0 text-secondary" />
+              <div className="space-y-1">
+                <h2 className="text-lg font-semibold">Auditoria</h2>
+                <p className="text-sm text-on-surface-variant">
+                  Consulte quem recebeu e publicou cada planilha e relatório, e quando.
                 </p>
                 <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-primary">Abrir</p>
               </div>
