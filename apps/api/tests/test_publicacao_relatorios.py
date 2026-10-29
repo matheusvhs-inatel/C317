@@ -451,3 +451,32 @@ def test_execucao_sem_upload_valido_nao_publica(api_pg, gold):
             "em_revisao",
         )
     assert snapshot(dsn) == anterior
+
+
+def test_execucao_do_cron_publica_todos_os_uploads_em_revisao_da_landing(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    anterior = snapshot(dsn)
+    novo = criar_upload(dsn)
+    ja_publicado = criar_upload(dsn, "publicado")
+    fora_da_landing = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "900", 1, None, "url")
+    linhas = execucoes.Linhas(
+        aceitas=6, rejeitadas=1, uploads={novo: (4, 1), ja_publicado: (2, 0)}
+    )
+    assert publicar.publicar(dsn, dados, versao, False, execucao_id, linhas)
+    with psycopg.connect(dsn) as db:
+        esperado = {novo: ("publicado", 4, 1), ja_publicado: ("publicado", 0, 0),
+                    fora_da_landing: ("em_revisao", 0, 0)}
+        for upload_id, resultado in esperado.items():
+            assert db.execute(
+                "SELECT status, linhas_aceitas, linhas_rejeitadas FROM app.upload WHERE id = %s",
+                (upload_id,),
+            ).fetchone() == resultado
+        # Só o upload em revisão gera auditoria; o já publicado não duplica evento.
+        assert db.execute(
+            "SELECT entidade, entidade_id FROM app.auditoria"
+        ).fetchall() == [("upload", str(novo))]
+        assert db.execute(
+            "SELECT status, log_resumo FROM app.execucao_pipeline"
+        ).fetchone() == ("sucesso", "Publicação concluída")

@@ -115,19 +115,22 @@ def concluir(cur, execucao_id: int, upload_id: int | None, versao: str,
             versao_publicada = %s, linhas_aceitas = %s, linhas_rejeitadas = %s,
             log_resumo = %s WHERE id = %s
     """, (versao, linhas.aceitas, linhas.rejeitadas, resumo, execucao_id))
-    if upload_id is not None:
-        aceitas, rejeitadas = linhas.uploads[upload_id]
+    # Cron e disparo manual não trazem upload_id: aplica-se a todo upload da landing.
+    pendentes = {upload_id} if upload_id is not None else set(linhas.uploads)
+    for pendente in sorted(p for p in pendentes if p is not None):
+        aceitas, rejeitadas = linhas.uploads.get(pendente, (0, 0))
         cur.execute("""
             UPDATE app.upload SET status = 'publicado', linhas_aceitas = %s,
                 linhas_rejeitadas = %s WHERE id = %s AND status = 'em_revisao'
             RETURNING usuario_id
-        """, (aceitas, rejeitadas, upload_id))
+        """, (aceitas, rejeitadas, pendente))
         autor = cur.fetchone()
+        # Já publicado ou rejeitado não gera auditoria nova — o RETURNING veio vazio.
         if autor:
             cur.execute("""
                 INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
                 VALUES (%s, 'publicou', 'upload', %s, %s)
-            """, (autor[0], str(upload_id), Jsonb({"versao": versao, "execucao_id": execucao_id})))
+            """, (autor[0], str(pendente), Jsonb({"versao": versao, "execucao_id": execucao_id})))
 
 
 def falhar(dsn: str, execucao_id: int, resumo: str, linhas: Linhas | None = None) -> None:
