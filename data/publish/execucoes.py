@@ -207,9 +207,10 @@ def main() -> None:
                f"/actions/runs/{run_id}/attempts/{tentativa}")
         execucao_id = iniciar(dsn, run_id, tentativa, upload_id, url)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as arquivo:
-            # Vazio sinaliza "já atendido": os passos seguintes pulam o registro
-            # e o publisher publica a landing sem vínculo de execução.
+            # id vazio + skip=true sinaliza "já atendido por outro run": o workflow
+            # encerra aqui, sem landing, dbt ou publicação fora de execução registrada.
             arquivo.write(f"id={execucao_id or ''}\n")
+            arquivo.write(f"skip={'true' if execucao_id is None else 'false'}\n")
     else:
         caminho = Path("data/target/observatorio.duckdb")
         linhas = None
