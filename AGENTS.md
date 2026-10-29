@@ -45,6 +45,11 @@ no ADR-001, em `docs/arquitetura.md` §1; não reabrir essa decisão sem ler).
 - **Commits**: mensagem no imperativo com prefixo (`docs:`, `feat:`, `fix:`, `chore:`) e um corpo
   que explica o *porquê*, não o *o quê* — o diff já mostra o quê.
 - **Branches**: `docs/...`, `feat/...`, `fix/...`. Nunca commitar direto na `main`.
+- **PRs**: ao abrir um PR, copie as labels da issue correspondente, marque o assignee,
+  defina a milestone do sprint e referencie a issue no corpo (`Ref #N`, ou `Closes #N`
+  quando o PR entrega a issue inteira). Adicione o PR ao project "Observatório do Turismo
+  SRS — Sprints" (`gh project item-add 3 --owner matheusvhs`) e mova a issue para
+  `👀 Em revisão`. As tasks vivem no GitHub Projects; o Linear não é mais usado.
 - **Schemas nunca se misturam**: `serving.*` é sempre reconstruível a partir do pipeline; `app.*`
   é a fonte da verdade transacional. Não criar FK entre os dois.
 - **Estrutura congelada após o M3**: o professor proíbe mudança brusca de estrutura depois da
