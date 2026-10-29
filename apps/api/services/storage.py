@@ -15,7 +15,13 @@ class StorageError(RuntimeError):
     """Falha de Storage sem corpo da resposta, chave ou URL nos logs."""
 
 
-def _escrever_objeto(caminho: str, conteudo: bytes, *, remover: bool = False) -> None:
+def _escrever_objeto(
+    caminho: str,
+    conteudo: bytes,
+    *,
+    remover: bool = False,
+    tipo: str = "application/pdf",
+) -> None:
     if not settings.supabase_url or not settings.supabase_service_role_key:
         raise StorageError("Storage não configurado")
     base = settings.supabase_url.rstrip("/")
@@ -30,7 +36,7 @@ def _escrever_objeto(caminho: str, conteudo: bytes, *, remover: bool = False) ->
         headers={
             "apikey": chave,
             "Authorization": f"Bearer {chave}",
-            "Content-Type": "application/json" if remover else "application/pdf",
+            "Content-Type": "application/json" if remover else tipo,
             "x-upsert": "false",
         },
         method="DELETE" if remover else "POST",
@@ -49,9 +55,18 @@ def gravar_pdf(caminho: str, conteudo: bytes) -> None:
     _escrever_objeto(caminho, conteudo)
 
 
+def gravar_csv(caminho: str, conteudo: bytes) -> None:
+    """Cria a planilha normalizada na landing; nunca sobrescreve um arquivo existente."""
+    _escrever_objeto(caminho, conteudo, tipo="text/csv; charset=utf-8")
+
+
 def remover_pdf(caminho: str) -> None:
     """Compensa uma gravação confirmada quando o banco recusa o recebimento."""
     _escrever_objeto(caminho, b"", remover=True)
+
+
+# A remoção não depende do tipo do objeto; o nome genérico deixa o uso nas planilhas legível.
+remover_objeto = remover_pdf
 
 
 def url_assinada(caminho: str) -> str:

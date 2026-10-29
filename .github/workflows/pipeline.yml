@@ -2,11 +2,11 @@ name: Pipeline de dados
 
 # Plano analítico: landing → dbt (bronze → silver → gold + testes) → publisher → serving.
 # Roda só aqui, nunca no caminho de uma requisição do site (docs/arquitetura.md §2).
-# O disparo pela API ao publicar um upload (UC10, spike 3) entra no M6 via workflow_dispatch.
+# A API solicita a publicação via workflow_dispatch; o cron cobre falhas no disparo (UC10).
 
 on:
   schedule:
-    - cron: '0 */6 * * *'  # a cada 6 horas; sem mudança nos dados, o publisher não republica
+    - cron: '*/30 * * * *'  # fallback a cada 30 minutos; checksum igual não republica
   workflow_dispatch:
     inputs:
       upload_id:

@@ -491,6 +491,272 @@
         ]
       }
     },
+    "/api/v1/admin/uploads": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Listar",
+        "description": "Lista os 200 uploads mais recentes, do mais novo para o mais antigo.",
+        "operationId": "listar_api_v1_admin_uploads_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UploadResumo"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Api V1 Admin Uploads Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Enviar",
+        "description": "Valida a planilha contra o layout do tipo e a grava na landing do pipeline.\n\nLinhas inválidas não barram o envio: voltam em `rejeicoes` com o motivo, o mesmo da\nquarentena do silver. Responde 422 quando o arquivo não pode ser lido, faltam colunas\ndo layout ou nenhuma linha é válida; nesses casos nada é gravado.",
+        "operationId": "enviar_api_v1_admin_uploads_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_enviar_api_v1_admin_uploads_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadRecebido"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Planilha já enviada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Planilha excede o tamanho permitido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Falha no Storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/uploads/{upload_id}/publicar": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publicar",
+        "description": "Enfileira a execução do pipeline para o upload; a publicação é assíncrona.",
+        "operationId": "publicar_api_v1_admin_uploads__upload_id__publicar_post",
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "exclusiveMinimum": 0,
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicacaoEnfileirada"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upload não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Upload fora de revisão ou com execução em andamento",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/execucoes": {
       "get": {
         "tags": [
@@ -745,6 +1011,32 @@
           "arquivo"
         ],
         "title": "Body_enviar_api_v1_admin_relatorios_post"
+      },
+      "Body_enviar_api_v1_admin_uploads_post": {
+        "properties": {
+          "tipo_dado": {
+            "type": "string",
+            "enum": [
+              "hospedagem",
+              "emprego",
+              "empresas",
+              "fluxo"
+            ],
+            "title": "Tipo Dado"
+          },
+          "arquivo": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo",
+            "description": "CSV (separado por ; ou ,) ou XLSX, até 5 MiB por padrão"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo_dado",
+          "arquivo"
+        ],
+        "title": "Body_enviar_api_v1_admin_uploads_post"
       },
       "ErroAutenticacao": {
         "properties": {
@@ -1021,6 +1313,64 @@
         "title": "PontoSerie",
         "description": "Valor publicado para um indicador, período e setor."
       },
+      "PublicacaoEnfileirada": {
+        "properties": {
+          "execucao_id": {
+            "type": "integer",
+            "title": "Execucao Id"
+          },
+          "upload_id": {
+            "type": "integer",
+            "title": "Upload Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "enfileirado",
+            "title": "Status",
+            "default": "enfileirado"
+          },
+          "modo": {
+            "type": "string",
+            "enum": [
+              "workflow_dispatch",
+              "cron"
+            ],
+            "title": "Modo"
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execucao_id",
+          "upload_id",
+          "modo",
+          "mensagem"
+        ],
+        "title": "PublicacaoEnfileirada",
+        "description": "Resposta do pedido de publicação: a execução foi registrada, não publicada."
+      },
+      "Rejeicao": {
+        "properties": {
+          "linha": {
+            "type": "integer",
+            "title": "Linha"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "linha",
+          "motivo"
+        ],
+        "title": "Rejeicao",
+        "description": "Linha recusada na validação; o cabeçalho da planilha é a linha 1."
+      },
       "Relatorio": {
         "properties": {
           "id": {
@@ -1158,6 +1508,128 @@
           "expires_in"
         ],
         "title": "Token"
+      },
+      "UploadRecebido": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome_arquivo": {
+            "type": "string",
+            "title": "Nome Arquivo"
+          },
+          "tipo_dado": {
+            "type": "string",
+            "enum": [
+              "hospedagem",
+              "emprego",
+              "empresas",
+              "fluxo"
+            ],
+            "title": "Tipo Dado"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "em_revisao",
+              "publicado",
+              "rejeitado"
+            ],
+            "title": "Status"
+          },
+          "linhas_aceitas": {
+            "type": "integer",
+            "title": "Linhas Aceitas"
+          },
+          "linhas_rejeitadas": {
+            "type": "integer",
+            "title": "Linhas Rejeitadas"
+          },
+          "enviado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Enviado Em"
+          },
+          "rejeicoes": {
+            "items": {
+              "$ref": "#/components/schemas/Rejeicao"
+            },
+            "type": "array",
+            "title": "Rejeicoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome_arquivo",
+          "tipo_dado",
+          "status",
+          "linhas_aceitas",
+          "linhas_rejeitadas",
+          "enviado_em",
+          "rejeicoes"
+        ],
+        "title": "UploadRecebido",
+        "description": "Resposta do envio: o resumo mais o motivo das linhas recusadas.\n\n`rejeicoes` traz no máximo 200 linhas; o total está em `linhas_rejeitadas`."
+      },
+      "UploadResumo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome_arquivo": {
+            "type": "string",
+            "title": "Nome Arquivo"
+          },
+          "tipo_dado": {
+            "type": "string",
+            "enum": [
+              "hospedagem",
+              "emprego",
+              "empresas",
+              "fluxo"
+            ],
+            "title": "Tipo Dado"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "rascunho",
+              "em_revisao",
+              "publicado",
+              "rejeitado"
+            ],
+            "title": "Status"
+          },
+          "linhas_aceitas": {
+            "type": "integer",
+            "title": "Linhas Aceitas"
+          },
+          "linhas_rejeitadas": {
+            "type": "integer",
+            "title": "Linhas Rejeitadas"
+          },
+          "enviado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Enviado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome_arquivo",
+          "tipo_dado",
+          "status",
+          "linhas_aceitas",
+          "linhas_rejeitadas",
+          "enviado_em"
+        ],
+        "title": "UploadResumo",
+        "description": "Upload na listagem do painel (UC07)."
       },
       "UsuarioPublico": {
         "properties": {

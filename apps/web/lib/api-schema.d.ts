@@ -187,6 +187,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Lista os 200 uploads mais recentes, do mais novo para o mais antigo.
+         */
+        get: operations["listar_api_v1_admin_uploads_get"];
+        put?: never;
+        /**
+         * Enviar
+         * @description Valida a planilha contra o layout do tipo e a grava na landing do pipeline.
+         *
+         *     Linhas inválidas não barram o envio: voltam em `rejeicoes` com o motivo, o mesmo da
+         *     quarentena do silver. Responde 422 quando o arquivo não pode ser lido, faltam colunas
+         *     do layout ou nenhuma linha é válida; nesses casos nada é gravado.
+         */
+        post: operations["enviar_api_v1_admin_uploads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/uploads/{upload_id}/publicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar
+         * @description Enfileira a execução do pipeline para o upload; a publicação é assíncrona.
+         */
+        post: operations["publicar_api_v1_admin_uploads__upload_id__publicar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/execucoes": {
         parameters: {
             query?: never;
@@ -268,6 +316,19 @@ export interface components {
              * @default []
              */
             tags: string;
+        };
+        /** Body_enviar_api_v1_admin_uploads_post */
+        Body_enviar_api_v1_admin_uploads_post: {
+            /**
+             * Tipo Dado
+             * @enum {string}
+             */
+            tipo_dado: "hospedagem" | "emprego" | "empresas" | "fluxo";
+            /**
+             * Arquivo
+             * @description CSV (separado por ; ou ,) ou XLSX, até 5 MiB por padrão
+             */
+            arquivo: string;
         };
         /** ErroAutenticacao */
         ErroAutenticacao: {
@@ -367,6 +428,39 @@ export interface components {
             atualizado_em: string;
         };
         /**
+         * PublicacaoEnfileirada
+         * @description Resposta do pedido de publicação: a execução foi registrada, não publicada.
+         */
+        PublicacaoEnfileirada: {
+            /** Execucao Id */
+            execucao_id: number;
+            /** Upload Id */
+            upload_id: number;
+            /**
+             * Status
+             * @default enfileirado
+             * @constant
+             */
+            status: "enfileirado";
+            /**
+             * Modo
+             * @enum {string}
+             */
+            modo: "workflow_dispatch" | "cron";
+            /** Mensagem */
+            mensagem: string;
+        };
+        /**
+         * Rejeicao
+         * @description Linha recusada na validação; o cabeçalho da planilha é a linha 1.
+         */
+        Rejeicao: {
+            /** Linha */
+            linha: number;
+            /** Motivo */
+            motivo: string;
+        };
+        /**
          * Relatorio
          * @description Relatório publicado. O caminho do PDF no storage não é exposto: o download passa pela API.
          */
@@ -418,6 +512,68 @@ export interface components {
             token_type: "bearer";
             /** Expires In */
             expires_in: number;
+        };
+        /**
+         * UploadRecebido
+         * @description Resposta do envio: o resumo mais o motivo das linhas recusadas.
+         *
+         *     `rejeicoes` traz no máximo 200 linhas; o total está em `linhas_rejeitadas`.
+         */
+        UploadRecebido: {
+            /** Id */
+            id: number;
+            /** Nome Arquivo */
+            nome_arquivo: string;
+            /**
+             * Tipo Dado
+             * @enum {string}
+             */
+            tipo_dado: "hospedagem" | "emprego" | "empresas" | "fluxo";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "rascunho" | "em_revisao" | "publicado" | "rejeitado";
+            /** Linhas Aceitas */
+            linhas_aceitas: number;
+            /** Linhas Rejeitadas */
+            linhas_rejeitadas: number;
+            /**
+             * Enviado Em
+             * Format: date-time
+             */
+            enviado_em: string;
+            /** Rejeicoes */
+            rejeicoes: components["schemas"]["Rejeicao"][];
+        };
+        /**
+         * UploadResumo
+         * @description Upload na listagem do painel (UC07).
+         */
+        UploadResumo: {
+            /** Id */
+            id: number;
+            /** Nome Arquivo */
+            nome_arquivo: string;
+            /**
+             * Tipo Dado
+             * @enum {string}
+             */
+            tipo_dado: "hospedagem" | "emprego" | "empresas" | "fluxo";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "rascunho" | "em_revisao" | "publicado" | "rejeitado";
+            /** Linhas Aceitas */
+            linhas_aceitas: number;
+            /** Linhas Rejeitadas */
+            linhas_rejeitadas: number;
+            /**
+             * Enviado Em
+             * Format: date-time
+             */
+            enviado_em: string;
         };
         /** UsuarioPublico */
         UsuarioPublico: {
@@ -768,6 +924,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Serviço indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    listar_api_v1_admin_uploads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResumo"][];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Serviço indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    enviar_api_v1_admin_uploads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_enviar_api_v1_admin_uploads_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadRecebido"];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Planilha já enviada */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Planilha excede o tamanho permitido */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Falha no Storage */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Serviço indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    publicar_api_v1_admin_uploads__upload_id__publicar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicacaoEnfileirada"];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Upload não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Upload fora de revisão ou com execução em andamento */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Serviço indisponível */
