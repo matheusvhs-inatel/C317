@@ -93,6 +93,8 @@ def receber(
                     "ano": dados.ano,
                     "sha256": hashlib.sha256(conteudo).hexdigest(),
                     "bytes": len(conteudo),
+                    # Snapshot da autoria: preservada mesmo se o cadastro mudar.
+                    "autor": {"nome": usuario.nome, "email": usuario.email},
                 },
             )
         )

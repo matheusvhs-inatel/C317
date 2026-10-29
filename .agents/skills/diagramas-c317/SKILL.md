@@ -7,7 +7,7 @@ description: Use ao criar ou editar qualquer diagrama do Observatório do Turism
 
 Aplica a identidade visual do projeto aos diagramas e mantém as exportações no formato que os
 relatórios de milestone esperam. Para a mecânica do XML do draw.io e do CLI, use a skill
-`drawio-skill` (versionada em `.claude/skills/drawio-skill/`); esta skill traz **o que já foi
+`drawio-skill` (versionada em `.agents/skills/drawio-skill/`); esta skill traz **o que já foi
 decidido aqui** e não deve ser reaberto a cada diagrama novo.
 
 ## Arquivos existentes
@@ -61,7 +61,7 @@ Regras que mantêm as páginas coerentes entre si:
 
    ```bash
    drawio -x -f png -e -s 2 -b 10 --page-index N -o docs/diagramas/NN_nome.drawio.png <arquivo>.drawio
-   python3 .claude/skills/drawio-skill/scripts/repair_png.py docs/diagramas/NN_nome.drawio.png
+   python3 .agents/skills/drawio-skill/scripts/repair_png.py docs/diagramas/NN_nome.drawio.png
    ```
 
    O `repair_png.py` é obrigatório: o CLI do draw.io trunca o chunk IEND em PNGs com `-e`.

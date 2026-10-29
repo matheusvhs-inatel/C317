@@ -1,4 +1,4 @@
-# CLAUDE.md — contexto do projeto para agentes
+# AGENTS.md — contexto do projeto para agentes
 
 Plataforma Web do **Observatório do Turismo de Santa Rita do Sapucaí**, disciplina **C317
 (Projeto Orientado)** do Inatel, em parceria com a **SMCELT** da Prefeitura — Edital HEIComp
@@ -35,7 +35,7 @@ no ADR-001, em `docs/arquitetura.md` §1; não reabrir essa decisão sem ler).
 | `docs/arquitetura.md` | Sempre que a mudança tocar motor analítico, serving, contrato da API ou governança |
 | `docs/casos-de-uso.md` | Antes de alterar escopo de funcionalidade — o escopo é deliberadamente pequeno |
 | `docs/modelo-dados.md` | Antes de mexer em tabela, coluna ou migração |
-| `docs/agentes.md` | Como o time usa Claude Code neste repositório |
+| `docs/agentes.md` | Como o time usa agentes de código neste repositório |
 
 ## Convenções
 
@@ -45,6 +45,11 @@ no ADR-001, em `docs/arquitetura.md` §1; não reabrir essa decisão sem ler).
 - **Commits**: mensagem no imperativo com prefixo (`docs:`, `feat:`, `fix:`, `chore:`) e um corpo
   que explica o *porquê*, não o *o quê* — o diff já mostra o quê.
 - **Branches**: `docs/...`, `feat/...`, `fix/...`. Nunca commitar direto na `main`.
+- **PRs**: ao abrir um PR, copie as labels da issue correspondente, marque o assignee,
+  defina a milestone do sprint e referencie a issue no corpo (`Ref #N`, ou `Closes #N`
+  quando o PR entrega a issue inteira). Adicione o PR ao project "Observatório do Turismo
+  SRS — Sprints" (`gh project item-add 3 --owner matheusvhs`) e mova a issue para
+  `👀 Em revisão`. As tasks vivem no GitHub Projects; o Linear não é mais usado.
 - **Schemas nunca se misturam**: `serving.*` é sempre reconstruível a partir do pipeline; `app.*`
   é a fonte da verdade transacional. Não criar FK entre os dois.
 - **Estrutura congelada após o M3**: o professor proíbe mudança brusca de estrutura depois da
@@ -64,5 +69,5 @@ python3 docs/diagramas/gerar_diagramas.py     # regenera o .drawio de casos de u
 
 ## Ao trabalhar neste repositório
 
-- Diagramas: usar a skill `.claude/skills/diagramas-c317/` (identidade visual + exportação
+- Diagramas: usar a skill `.agents/skills/diagramas-c317/` (identidade visual + exportação
   `.drawio.png` com `-e`).

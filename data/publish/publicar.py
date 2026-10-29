@@ -14,6 +14,10 @@ Proteções:
 serving.relatorio espelha um snapshot de app.relatorio na mesma transação. O checksum final
 combina o checksum do gold com esse snapshot, inclusive quando só os relatórios mudaram.
 
+Auditoria (UC13), também na mesma transação: cada versão publicada gera um evento `publicou`
+da entidade `versao`, com os uploads do painel que ela contém, e cada relatório que entrou ou
+mudou gera um `publicou` da entidade `relatorio`.
+
 Precisa de DATABASE_URL. Nunca imprime a URL: erros do driver saem só com o tipo da exceção.
 """
 
@@ -53,6 +57,26 @@ def ler_gold(caminho: Path) -> tuple[dict[str, tuple[list[str], list[tuple]]], t
     return dados, versao
 
 
+def ler_uploads(caminho: Path) -> list[int]:
+    """Uploads do painel com linhas que contribuem para os indicadores do gold."""
+    import duckdb
+
+    with duckdb.connect(str(caminho), read_only=True) as gold:
+        # Mesmos filtros de fct_emprego_setor e fct_empresas_setor: CNAE fora do turismo não contribui.
+        linhas = gold.sql(
+            """select distinct _upload_id from (
+                select _upload_id from silver.silver_hospedagem
+                union all
+                select _upload_id from silver.silver_emprego where setor is not null
+                union all
+                select _upload_id from silver.silver_empresas where setor is not null
+                union all
+                select _upload_id from silver.silver_fluxo
+            ) where _upload_id is not null order by 1"""
+        ).fetchall()
+    return [linha[0] for linha in linhas]
+
+
 def exportar_quarentena(caminho_duckdb: Path, destino: Path) -> int:
     """Linhas barradas no silver, para anexar ao run e o gestor ver o que corrigir."""
     import duckdb
@@ -72,7 +96,9 @@ def checksum_publicacao(checksum_gold: str, relatorios: list[tuple]) -> str:
     return hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
 
 
-def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Literal[False]:
+def publicar(
+    dsn: str, dados: dict, versao: tuple, forcar: bool, uploads: list[int] | tuple = ()
+) -> str | Literal[False]:
     """Substitui serving atomicamente. Devolve a versão publicada ou False se nada mudou."""
     # psycopg: o bloco `with` faz commit no fim e rollback em qualquer exceção.
     # Mesmos parâmetros do scripts/check_infra.py e da API: o pooler do Supabase exige TLS, e um
@@ -85,10 +111,28 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Litera
         relatorios = [linha[:-1] for linha in origem_relatorios]
         autores = {linha[0]: linha[-1] for linha in origem_relatorios}
         checksum = checksum_publicacao(versao[3], relatorios)
-        cur.execute("SELECT checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
+        cur.execute("SELECT versao, checksum FROM serving.versao ORDER BY gerado_em DESC LIMIT 1")
         atual = cur.fetchone()
-        if atual and atual[0] == checksum and not forcar:
+        if atual and atual[1] == checksum and not forcar:
+            # Conteúdo igual, mas a origem pode ter mudado (nova planilha com os mesmos dados):
+            # registra a nova procedência sem criar versão.
+            cur.execute(
+                """SELECT detalhe->'uploads' FROM app.auditoria
+                   WHERE entidade = 'versao' AND entidade_id = %s
+                   ORDER BY ocorrido_em DESC, id DESC LIMIT 1""",
+                (atual[0],),
+            )
+            latest_audit = cur.fetchone()
+            if latest_audit is None or sorted(latest_audit[0] or []) != sorted(uploads):
+                cur.execute(
+                    """INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
+                       VALUES (NULL, 'atualizou_procedencia', 'versao', %s, %s)""",
+                    (atual[0], Jsonb({"checksum": checksum, "uploads": list(uploads)})),
+                )
             return False
+        # Snapshot de nome/e-mail no evento: a trilha não muda se o cadastro mudar depois.
+        cur.execute("SELECT id, nome, email FROM app.usuario")
+        author_snapshots = {uid: {"nome": nome, "email": email} for uid, nome, email in cur.fetchall()}
         cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)} FROM serving.relatorio")
         relatorios_anteriores = {linha[0]: linha for linha in cur.fetchall()}
 
@@ -111,6 +155,14 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Litera
             "INSERT INTO serving.versao (versao, gerado_em, linhas, checksum) VALUES (%s, %s, %s, %s)",
             (versao_publicada, agora, versao[2], checksum),
         )
+        # Sem usuário: quem pediu a publicação está no evento solicitou_publicacao do upload.
+        cur.execute(
+            """INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
+               VALUES (NULL, 'publicou', 'versao', %s, %s)""",
+            (versao_publicada, Jsonb({
+                "linhas": versao[2], "checksum": checksum, "uploads": list(uploads),
+            })),
+        )
         for linha in relatorios:
             if relatorios_anteriores.get(linha[0]) == linha:
                 continue
@@ -119,6 +171,7 @@ def publicar(dsn: str, dados: dict, versao: tuple, forcar: bool) -> str | Litera
                    VALUES (%s, 'publicou', 'relatorio', %s, %s)""",
                 (autores[linha[0]], str(linha[0]), Jsonb({
                     "versao": versao_publicada, "numero": linha[1], "ano": linha[2],
+                    **({"autor": author_snapshots[autores[linha[0]]]} if autores[linha[0]] in author_snapshots else {}),
                 })),
             )
     return versao_publicada
@@ -144,7 +197,7 @@ def main() -> None:
     if not os.environ.get("DATABASE_URL"):
         raise RuntimeError("variável DATABASE_URL não configurada")
     dsn = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
-    versao_publicada = publicar(dsn, dados, versao, args.forcar)
+    versao_publicada = publicar(dsn, dados, versao, args.forcar, ler_uploads(args.duckdb))
     if versao_publicada:
         print(f"Publicado: versão {versao_publicada} ({resumo})")
     else:
