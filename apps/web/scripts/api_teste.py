@@ -36,6 +36,7 @@ settings.cors_origins = [args.cors]
 
 from database import get_db  # noqa: E402
 from models.relatorio import Auditoria, RelatorioAdministrativo  # noqa: E402
+from models.login_limits import LoginLimit  # noqa: E402
 from models.usuario import Usuario  # noqa: E402
 from services import auth, storage  # noqa: E402
 
@@ -46,7 +47,7 @@ engine = create_engine(
 )
 with engine.begin() as db:
     db.exec_driver_sql("ATTACH DATABASE ':memory:' AS app")
-for modelo in (Usuario, RelatorioAdministrativo, Auditoria):
+for modelo in (Usuario, RelatorioAdministrativo, Auditoria, LoginLimit):
     modelo.__table__.create(engine)
 
 SENHA = "senha-do-e2e-local"

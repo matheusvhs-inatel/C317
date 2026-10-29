@@ -835,6 +835,17 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Limite de tentativas; aguarde Retry-After */
+            429: {
+                headers: {
+                    /** @description Segundos até nova tentativa */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
             /** @description Autenticação não configurada */
             503: {
                 headers: {

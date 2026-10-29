@@ -6,13 +6,14 @@ from fastapi import APIRouter, Depends, File, Form, Path, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from database import get_db
+from body_limits import LimitedMultipartRoute
 from dependencies import exigir_editor
 from models.usuario import Usuario
 from schemas.auth import ErroAutenticacao
 from schemas.upload import PublicacaoEnfileirada, TipoDado, UploadRecebido, UploadResumo
 from services import uploads
 
-router = APIRouter()
+router = APIRouter(route_class=LimitedMultipartRoute)
 
 ERROS_SESSAO = {
     401: "Sessão inválida ou expirada",

@@ -2,7 +2,7 @@
 
 import json
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit, urlunsplit, parse_qsl, urlencode
 from urllib.request import Request, urlopen
 
 from config import settings
@@ -83,7 +83,10 @@ def url_assinada(caminho: str) -> str:
     try:
         with urlopen(requisicao, timeout=10) as resposta:
             # O Storage devolve um caminho relativo a /storage/v1, já com o token de acesso.
-            return f"{base}/storage/v1{json.load(resposta)['signedURL']}"
+            url = f"{base}/storage/v1{json.load(resposta)['signedURL']}"
+            partes = urlsplit(url)
+            query = parse_qsl(partes.query) + [("download", "relatorio.pdf")]
+            return urlunsplit(partes._replace(query=urlencode(query)))
     except HTTPError as erro:
-        # O motivo (ex.: "Object not found") vem no corpo da resposta, não na mensagem do HTTPError.
-        raise RuntimeError(f"Storage respondeu HTTP {erro.code}: {erro.read().decode()[:300]}") from erro
+        # O corpo do erro pode conter dados sensíveis; registrar somente o código HTTP.
+        raise StorageError(f"Storage respondeu HTTP {erro.code}") from None
