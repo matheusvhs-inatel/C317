@@ -70,3 +70,11 @@ Ele foi exercitado apenas contra o banco descartável; isso não comprova os pri
 Privilégios/RLS/Data API, bucket, TLS efetivo, logs/artefatos, proxies, proteção e ensaio de
 restauração permanecem na issue #104, com responsável e prazo. Não são controles comprovados
 nem riscos aceitos. Não houve publicação no ambiente compartilhado.
+
+### Resultado desta entrega
+
+191 testes da API passaram com PostgreSQL descartável. Os 34 testes focados de segurança/PDF
+passaram, assim como Ruff, OpenAPI, tipos e build. O E2E de sessão verificou seis condições e o
+E2E de relatórios atualizado passou em 18 verificações. Os quatro jobs técnicos do CI passaram.
+O preview Vercel está bloqueado porque o autor dos commits não tem acesso à equipe do projeto;
+essa dependência operacional está na #104 e não é erro do build local.
