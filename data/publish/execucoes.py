@@ -107,8 +107,24 @@ def bloquear_execucao(cur, execucao_id: int, linhas: Linhas) -> int | None:
     return upload_id
 
 
-def concluir(cur, execucao_id: int, upload_id: int | None, versao: str,
+def concluir(cur, execucao_id: int, upload_id: int | None,
+             contribuintes: set[int], versao: str,
              linhas: Linhas, sem_mudanca: bool) -> None:
+    if upload_id is not None and upload_id not in contribuintes:
+        # O pedido explícito não virou indicador (100% rejeitado ou fora do setor):
+        # a execução falha para o gestor, mas serving já atualizado segue publicado.
+        cur.execute("""
+            UPDATE app.execucao_pipeline SET status = 'falha', finalizado_em = now(),
+                linhas_aceitas = %s, linhas_rejeitadas = %s, log_resumo = %s WHERE id = %s
+        """, (linhas.aceitas, linhas.rejeitadas,
+              "Upload não contribuiu para os indicadores; permanece em revisão", execucao_id))
+        if upload_id in linhas.uploads:
+            aceitas, rejeitadas = linhas.uploads[upload_id]
+            cur.execute("""
+                UPDATE app.upload SET linhas_aceitas = %s, linhas_rejeitadas = %s
+                WHERE id = %s AND status = 'em_revisao'
+            """, (aceitas, rejeitadas, upload_id))
+        return
     resumo = "Sem alterações; mantida a versão publicada" if sem_mudanca else "Publicação concluída"
     cur.execute("""
         UPDATE app.execucao_pipeline SET status = 'sucesso', finalizado_em = now(),
@@ -116,19 +132,28 @@ def concluir(cur, execucao_id: int, upload_id: int | None, versao: str,
             log_resumo = %s WHERE id = %s
     """, (versao, linhas.aceitas, linhas.rejeitadas, resumo, execucao_id))
     # Cron e disparo manual não trazem upload_id: aplica-se a todo upload em revisão
-    # presente na landing. Contagens são sempre gravadas; só quem teve linha aceita vira
-    # publicado — planilha 100% rejeitada fica em_revisao com a contagem para correção.
+    # presente na landing. Contagens são sempre gravadas; só quem contribuiu para os
+    # indicadores vira publicado — o resto fica em_revisao com a contagem para correção.
     pendentes = {upload_id} if upload_id is not None else set(linhas.uploads)
     for pendente in sorted(p for p in pendentes if p is not None):
         aceitas, rejeitadas = linhas.uploads.get(pendente, (0, 0))
         autor = None
-        if aceitas > 0:
+        if aceitas > 0 and pendente in contribuintes:
             cur.execute("""
                 UPDATE app.upload SET status = 'publicado', linhas_aceitas = %s,
                     linhas_rejeitadas = %s WHERE id = %s AND status = 'em_revisao'
                 RETURNING usuario_id
             """, (aceitas, rejeitadas, pendente))
             autor = cur.fetchone()
+            if autor:
+                # O pedido enfileirado pelo UC10 foi atendido por esta execução:
+                # fecha a solicitação original para ela não ficar pendente para sempre.
+                cur.execute("""
+                    UPDATE app.execucao_pipeline SET status = 'sucesso',
+                        finalizado_em = now(), versao_publicada = %s, log_resumo = %s
+                    WHERE upload_id = %s AND status = 'enfileirado' AND id <> %s
+                """, (versao, f"Publicado pela execução {execucao_id}",
+                      pendente, execucao_id))
         else:
             cur.execute("""
                 UPDATE app.upload SET linhas_aceitas = %s, linhas_rejeitadas = %s

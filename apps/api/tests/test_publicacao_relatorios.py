@@ -603,3 +603,74 @@ def test_provenance_audit_failure_keeps_serving_unchanged(api_pg, gold):
     finally:
         with psycopg.connect(dsn) as db:
             db.execute("ALTER TABLE app.auditoria DROP CONSTRAINT blocked_provenance_test")
+
+
+def test_upload_sem_contribuicao_para_indicadores_nao_publica(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    contribuinte = criar_upload(dsn)
+    fora_do_setor = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "910", 1, None, "url")
+    linhas = execucoes.Linhas(
+        aceitas=5, rejeitadas=1, uploads={contribuinte: (3, 0), fora_do_setor: (2, 1)}
+    )
+    # fora_do_setor tem linhas aceitas, mas nenhuma entrou nos indicadores (ler_uploads).
+    assert publicar.publicar(
+        dsn, dados, versao, False, [contribuinte], execucao_id, linhas)
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status FROM app.upload WHERE id = %s", (contribuinte,)
+        ).fetchone() == ("publicado",)
+        assert db.execute(
+            "SELECT status, linhas_aceitas, linhas_rejeitadas FROM app.upload WHERE id = %s",
+            (fora_do_setor,),
+        ).fetchone() == ("em_revisao", 2, 1)
+        assert db.execute(
+            "SELECT count(*) FROM app.auditoria WHERE entidade = 'upload'"
+        ).fetchone() == (1,)
+        assert db.execute(
+            "SELECT status FROM app.execucao_pipeline WHERE id = %s", (execucao_id,)
+        ).fetchone() == ("sucesso",)
+
+
+def test_dispatch_de_upload_sem_contribuicao_marca_falha(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    upload = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "911", 1, upload, "url")
+    linhas = execucoes.Linhas(aceitas=2, uploads={upload: (2, 0)})
+    assert publicar.publicar(dsn, dados, versao, False, [], execucao_id, linhas)
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status, log_resumo FROM app.execucao_pipeline WHERE id = %s",
+            (execucao_id,),
+        ).fetchone() == (
+            "falha",
+            "Upload não contribuiu para os indicadores; permanece em revisão",
+        )
+        assert db.execute(
+            "SELECT status, linhas_aceitas FROM app.upload WHERE id = %s", (upload,)
+        ).fetchone() == ("em_revisao", 2)
+
+
+def test_cron_fecha_solicitacao_enfileirada_do_upload_publicado(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    upload = criar_upload(dsn)
+    pendente = criar_execucao(dsn, upload, "enfileirado", None, 1)
+    execucao_id = execucoes.iniciar(dsn, "912", 1, None, "url")
+    linhas = execucoes.Linhas(aceitas=3, uploads={upload: (3, 0)})
+    publicada = publicar.publicar(dsn, dados, versao, False, [upload], execucao_id, linhas)
+    assert publicada
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            """SELECT status, versao_publicada, log_resumo, finalizado_em IS NOT NULL
+               FROM app.execucao_pipeline WHERE id = %s""",
+            (pendente,),
+        ).fetchone() == (
+            "sucesso", publicada, f"Publicado pela execução {execucao_id}", True,
+        )
+        # Só a solicitação enfileirada fecha; a execução do cron segue seu próprio fluxo.
+        assert db.execute(
+            "SELECT status FROM app.execucao_pipeline WHERE id = %s", (execucao_id,)
+        ).fetchone() == ("sucesso",)

@@ -138,7 +138,8 @@ def publicar(
                     (atual[0], Jsonb({"checksum": checksum, "uploads": list(uploads)})),
                 )
             if execucao_id is not None:
-                concluir(cur, execucao_id, upload_id, atual[0], contagem, sem_mudanca=True)
+                concluir(cur, execucao_id, upload_id, set(uploads), atual[0], contagem,
+                         sem_mudanca=True)
             return False
         # Snapshot de nome/e-mail no evento: a trilha não muda se o cadastro mudar depois.
         cur.execute("SELECT id, nome, email FROM app.usuario")
@@ -185,7 +186,8 @@ def publicar(
                 })),
             )
         if execucao_id is not None:
-            concluir(cur, execucao_id, upload_id, versao_publicada, contagem, sem_mudanca=False)
+            concluir(cur, execucao_id, upload_id, set(uploads), versao_publicada, contagem,
+                     sem_mudanca=False)
     return versao_publicada
 
 
