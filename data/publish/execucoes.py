@@ -115,8 +115,11 @@ def concluir(cur, execucao_id: int, upload_id: int | None, versao: str,
             versao_publicada = %s, linhas_aceitas = %s, linhas_rejeitadas = %s,
             log_resumo = %s WHERE id = %s
     """, (versao, linhas.aceitas, linhas.rejeitadas, resumo, execucao_id))
-    # Cron e disparo manual não trazem upload_id: aplica-se a todo upload da landing.
-    pendentes = {upload_id} if upload_id is not None else set(linhas.uploads)
+    # Cron e disparo manual não trazem upload_id: aplica-se a todo upload da landing
+    # com alguma linha aceita — planilha 100% rejeitada fica em_revisao para correção.
+    pendentes = {upload_id} if upload_id is not None else {
+        u for u, (aceitas, _) in linhas.uploads.items() if aceitas > 0
+    }
     for pendente in sorted(p for p in pendentes if p is not None):
         aceitas, rejeitadas = linhas.uploads.get(pendente, (0, 0))
         cur.execute("""

@@ -479,3 +479,25 @@ def test_execucao_do_cron_publica_todos_os_uploads_em_revisao_da_landing(api_pg,
         assert db.execute(
             "SELECT status, log_resumo FROM app.execucao_pipeline"
         ).fetchone() == ("sucesso", "Publicação concluída")
+
+
+def test_upload_totalmente_rejeitado_no_cron_permanece_em_revisao(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    valido = criar_upload(dsn)
+    so_rejeitado = criar_upload(dsn)
+    execucao_id = execucoes.iniciar(dsn, "901", 1, None, "url")
+    linhas = execucoes.Linhas(
+        aceitas=3, rejeitadas=2, uploads={valido: (3, 0), so_rejeitado: (0, 2)}
+    )
+    assert publicar.publicar(dsn, dados, versao, False, execucao_id, linhas)
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT status, linhas_aceitas FROM app.upload WHERE id = %s", (valido,)
+        ).fetchone() == ("publicado", 3)
+        assert db.execute(
+            "SELECT status FROM app.upload WHERE id = %s", (so_rejeitado,)
+        ).fetchone() == ("em_revisao",)
+        assert db.execute(
+            "SELECT count(*) FROM app.auditoria"
+        ).fetchone() == (1,)
