@@ -1,40 +1,22 @@
-# Integração da tela de uploads — #31 (draft)
+# Uploads do painel — #31
 
-`Uploads` está pronto para receber o adaptador autenticado do painel. Não cria rota pública
-ou implementação paralela de login. A montagem na rota protegida depende de #28, #29 e #30;
-o botão de publicação depende de #32. Esta PR não conclui o fluxo ponta a ponta.
+A rota protegida `/admin/uploads` usa `AuthContext.buscarAdmin` e os tipos gerados do OpenAPI.
+O menu e a página inicial dão acesso à tela. 401 encerra a sessão; 403 preserva a sessão
+com mensagem de permissão insuficiente. Nenhuma chave de servidor é enviada ao navegador.
 
-Exemplo de montagem dentro do layout autenticado da #29, com adaptador estável (useMemo):
+- GET `/api/v1/admin/uploads`: até 200 uploads mais recentes.
+- POST na mesma rota: multipart com `tipo_dado` e `arquivo` CSV/XLSX.
+- Resposta 201: contagens e até 200 rejeições. A tela informa quando a lista está truncada.
+- Modelos em `apps/web/public/modelos/`: hospedagem, emprego, empresas e fluxo.
+- POST `/api/v1/admin/uploads/{id}/publicar`: confirmação explícita; 202 apenas enfileira.
+  A tela mostra a mensagem do servidor, inclusive fallback para cron, e impede novo clique
+  na mesma sessão de tela. A API é a proteção definitiva contra solicitações duplicadas.
 
-```tsx
-const api = useMemo(() => criarUploadsApi(() => token), [token]);
-return <Uploads api={api} />;
-```
+A atualização de status depende da conclusão do pipeline (#33). Não se apresenta 202 como
+publicação concluída. A lista pode ser atualizada manualmente.
 
-`token` vem da sessão do painel. Não há leitura de localStorage, persistência de JWT ou
-uso de chaves Supabase no componente. O adaptador envia Authorization Bearer e não faz
-requisições sem token. A autorização definitiva é responsabilidade da API da #28.
+## Validação isolada
 
-## Contrato proposto para confirmar com #30/#32
-
-- `GET /api/v1/admin/uploads` → array de `Upload` (tipo exportado no componente).
-- `POST /api/v1/admin/uploads` → multipart `tipo_dado` e `arquivo`; resposta `Upload` com
-  contagens e `rejeicoes: [{linha, motivo}]`. Cabeçalho CSV conta como linha 1.
-- `POST /api/v1/admin/uploads/{id}/publicar` → qualquer resposta 2xx aceita o pedido. A tela
-  avisa que o portal só muda depois do pipeline; não inventa status `publicado`.
-- 401/403: renovar login; 409: duplicado/conflito; 413: tamanho; 422: formato inválido.
-
-As respostas ainda não estão no OpenAPI. Ajustar o adaptador após o backend definir o
-contrato final. O tipo do upload respeita os quatro estados e os campos do modelo de dados.
-
-Modelos CSV em `public/modelos/` têm somente os cabeçalhos do layout oficial, separados por
-ponto e vírgula; não inserem dados fictícios como se fossem informações oficiais.
-
-## Cobertura da interface
-
-Seleção de tipo e CSV/XLSX, modelos por tipo, contagem de aceitas/rejeitadas, tabela de motivos,
-lista com status, confirmação da publicação para `em_revisao`, recuperação de erro e proteção
-contra duplo clique durante envio/publicação. Somente o servidor valida o conteúdo da planilha.
-
-Não mergear como tarefa concluída antes de integrar sessão, API real e testar CSV/XLSX, 401,
-duplicação, validação parcial e publicação ponta a ponta.
+`TEST_PYTHON=/caminho/python node apps/web/scripts/testar-uploads.mjs` usa a API FastAPI real,
+SQLite em memória, autenticação real e stubs de Storage/GitHub. Não publica no ambiente real.
+As evidências em `docs/evidencias/admin-31/resultado-integracao.json` registram o escopo.

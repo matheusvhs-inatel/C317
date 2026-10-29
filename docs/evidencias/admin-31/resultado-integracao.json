@@ -1,0 +1,8 @@
+{
+  "api": "FastAPI real, SQLite e serviços externos simulados",
+  "upload": "CSV parcial: 1 aceita, 1 rejeitada",
+  "publicacao": "202 com fallback cron",
+  "modelo": true,
+  "axe": 0,
+  "mobileSemOverflow": true
+}

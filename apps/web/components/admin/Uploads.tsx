@@ -2,19 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type TipoDado = "hospedagem" | "emprego" | "empresas" | "fluxo";
-export type Upload = {
-  id: number; nome_arquivo: string; tipo_dado: TipoDado;
-  status: "rascunho" | "em_revisao" | "publicado" | "rejeitado";
-  linhas_aceitas: number; linhas_rejeitadas: number; enviado_em: string;
-  rejeicoes?: { linha: number; motivo: string }[];
-};
-/** A sessão autenticada do painel fornece este adaptador; o componente não guarda JWT. */
-export type UploadsApi = {
-  listar: (signal?: AbortSignal) => Promise<Upload[]>;
-  enviar: (tipo: TipoDado, arquivo: File) => Promise<Upload>;
-  publicar: (id: number) => Promise<void>;
-};
+import type { TipoDado, Upload, UploadRecebido, UploadsApi } from "@/lib/admin/uploads";
+
 const TIPOS: Record<TipoDado, string> = { hospedagem: "Hospedagem", emprego: "Emprego", empresas: "Empresas", fluxo: "Fluxo de visitantes" };
 const STATUS = { rascunho: "Rascunho", em_revisao: "Em revisão", publicado: "Publicado", rejeitado: "Rejeitado" };
 const campo = "min-h-11 w-full rounded-lg border border-outline bg-white px-3 py-2 text-base";
@@ -28,7 +17,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
   const [publicando, setPublicando] = useState<number | null>(null);
   const [confirmar, setConfirmar] = useState<number | null>(null);
   const [enfileirados, setEnfileirados] = useState<number[]>([]);
-  const [resultado, setResultado] = useState<Upload | null>(null);
+  const [resultado, setResultado] = useState<UploadRecebido | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -63,9 +52,9 @@ export function Uploads({ api }: { api: UploadsApi }) {
     if (ocupado || enfileirados.includes(id)) return;
     setPublicando(id); setErro(""); setAviso("");
     try {
-      await api.publicar(id);
+      const resposta = await api.publicar(id);
       setEnfileirados((ids) => [...ids, id]); setConfirmar(null);
-      setAviso("Publicação solicitada. O portal só muda após o pipeline concluir com sucesso.");
+      setAviso(`${resposta.mensagem} O portal só muda após o pipeline concluir com sucesso.`);
       await carregar();
     } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível solicitar a publicação. Tente novamente."); }
     finally { setPublicando(null); }
@@ -95,6 +84,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
       {resultado && resultado.linhas_rejeitadas > 0 ? (
         <section aria-labelledby="titulo-rejeicoes">
           <h2 id="titulo-rejeicoes" className="text-xl font-semibold">Linhas rejeitadas</h2>
+          {resultado.rejeicoes.length < resultado.linhas_rejeitadas ? <p className="mt-2 text-sm">Mostrando {resultado.rejeicoes.length} de {resultado.linhas_rejeitadas} rejeições. Corrija a planilha e envie uma nova versão.</p> : null}
           {resultado.rejeicoes?.length ? <div className="mt-3 overflow-x-auto" role="region" aria-label="Detalhes das linhas rejeitadas" tabIndex={0}>
             <table className="w-full text-left"><caption className="sr-only">Validação de {resultado.nome_arquivo}</caption>
               <thead><tr><th scope="col" className="p-2">Linha</th><th scope="col" className="p-2">Motivo</th></tr></thead>
@@ -111,7 +101,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
           <ul className="mt-3 space-y-3">{lista.map((u) => <li key={u.id} className="rounded-xl border border-outline-variant bg-white p-4">
             <h3 className="break-all font-semibold">{u.nome_arquivo}</h3>
             <p className="mt-1 text-sm">{TIPOS[u.tipo_dado]} · {STATUS[u.status]} · {u.linhas_aceitas} aceitas · {u.linhas_rejeitadas} rejeitadas</p>
-            {enfileirados.includes(u.id) ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
+            {enfileirados.includes(u.id) && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
               <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar publicação de ${u.nome_arquivo}`}>
                 <p>Solicitar a publicação de {u.nome_arquivo}? Confira as linhas rejeitadas antes de continuar.</p>
                 <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>

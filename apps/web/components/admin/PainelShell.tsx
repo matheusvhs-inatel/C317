@@ -10,6 +10,7 @@ const ROTULO_PAPEL = { admin: "Administrador", editor: "Editor" } as const;
 const NAV = [
   { href: "/admin", rotulo: "Início" },
   { href: "/admin/relatorios", rotulo: "Relatórios" },
+  { href: "/admin/uploads", rotulo: "Planilhas" },
   { href: "/admin/auditoria", rotulo: "Auditoria" },
 ];
 
@@ -57,7 +58,7 @@ export function PainelShell({ children }: { children: React.ReactNode }) {
           </div>
         </div>
         <nav aria-label="Seções do painel" className="border-t border-white/15">
-          <div className="mx-auto flex max-w-6xl gap-1 px-4 md:px-6">
+          <div className="mx-auto flex max-w-6xl flex-wrap gap-1 px-4 md:px-6">
             {NAV.map(({ href, rotulo }) => (
               <Link
                 key={href}
