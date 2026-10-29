@@ -496,8 +496,9 @@ def test_upload_totalmente_rejeitado_no_cron_permanece_em_revisao(api_pg, gold):
             "SELECT status, linhas_aceitas FROM app.upload WHERE id = %s", (valido,)
         ).fetchone() == ("publicado", 3)
         assert db.execute(
-            "SELECT status FROM app.upload WHERE id = %s", (so_rejeitado,)
-        ).fetchone() == ("em_revisao",)
+            "SELECT status, linhas_rejeitadas FROM app.upload WHERE id = %s",
+            (so_rejeitado,),
+        ).fetchone() == ("em_revisao", 2)
         assert db.execute(
             "SELECT count(*) FROM app.auditoria"
         ).fetchone() == (1,)

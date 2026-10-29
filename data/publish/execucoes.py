@@ -115,19 +115,25 @@ def concluir(cur, execucao_id: int, upload_id: int | None, versao: str,
             versao_publicada = %s, linhas_aceitas = %s, linhas_rejeitadas = %s,
             log_resumo = %s WHERE id = %s
     """, (versao, linhas.aceitas, linhas.rejeitadas, resumo, execucao_id))
-    # Cron e disparo manual não trazem upload_id: aplica-se a todo upload da landing
-    # com alguma linha aceita — planilha 100% rejeitada fica em_revisao para correção.
-    pendentes = {upload_id} if upload_id is not None else {
-        u for u, (aceitas, _) in linhas.uploads.items() if aceitas > 0
-    }
+    # Cron e disparo manual não trazem upload_id: aplica-se a todo upload em revisão
+    # presente na landing. Contagens são sempre gravadas; só quem teve linha aceita vira
+    # publicado — planilha 100% rejeitada fica em_revisao com a contagem para correção.
+    pendentes = {upload_id} if upload_id is not None else set(linhas.uploads)
     for pendente in sorted(p for p in pendentes if p is not None):
         aceitas, rejeitadas = linhas.uploads.get(pendente, (0, 0))
-        cur.execute("""
-            UPDATE app.upload SET status = 'publicado', linhas_aceitas = %s,
-                linhas_rejeitadas = %s WHERE id = %s AND status = 'em_revisao'
-            RETURNING usuario_id
-        """, (aceitas, rejeitadas, pendente))
-        autor = cur.fetchone()
+        autor = None
+        if aceitas > 0:
+            cur.execute("""
+                UPDATE app.upload SET status = 'publicado', linhas_aceitas = %s,
+                    linhas_rejeitadas = %s WHERE id = %s AND status = 'em_revisao'
+                RETURNING usuario_id
+            """, (aceitas, rejeitadas, pendente))
+            autor = cur.fetchone()
+        else:
+            cur.execute("""
+                UPDATE app.upload SET linhas_aceitas = %s, linhas_rejeitadas = %s
+                WHERE id = %s AND status = 'em_revisao'
+            """, (aceitas, rejeitadas, pendente))
         # Já publicado ou rejeitado não gera auditoria nova — o RETURNING veio vazio.
         if autor:
             cur.execute("""
