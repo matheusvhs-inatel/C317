@@ -674,3 +674,23 @@ def test_cron_fecha_solicitacao_enfileirada_do_upload_publicado(api_pg, gold):
         assert db.execute(
             "SELECT status FROM app.execucao_pipeline WHERE id = %s", (execucao_id,)
         ).fetchone() == ("sucesso",)
+
+
+def test_dispatch_depois_do_cron_nao_cria_segunda_execucao(api_pg, gold):
+    _, dsn, _, _ = api_pg
+    dados, versao = gold
+    upload = criar_upload(dsn)
+    pendente = criar_execucao(dsn, upload, "enfileirado", None, 1)
+    # O cron publica o upload e atende a solicitação antes do dispatch começar.
+    cron_id = execucoes.iniciar(dsn, "913", 1, None, "url")
+    linhas = execucoes.Linhas(aceitas=3, uploads={upload: (3, 0)})
+    assert publicar.publicar(dsn, dados, versao, False, [upload], cron_id, linhas)
+    # O dispatch chega depois: reconhece o pedido já atendido e não executa de novo.
+    assert execucoes.iniciar(dsn, "914", 1, upload, "url") is None
+    with psycopg.connect(dsn) as db:
+        assert db.execute(
+            "SELECT count(*) FROM app.execucao_pipeline WHERE upload_id = %s", (upload,)
+        ).fetchone() == (1,)
+        assert db.execute(
+            "SELECT status FROM app.execucao_pipeline WHERE id = %s", (pendente,)
+        ).fetchone() == ("sucesso",)

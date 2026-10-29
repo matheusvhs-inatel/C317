@@ -46,7 +46,8 @@ def contar_linhas(caminho: Path) -> Linhas:
     return resultado
 
 
-def iniciar(dsn: str, run_id: str, tentativa: int, upload_id: int | None, log_url: str) -> int:
+def iniciar(dsn: str, run_id: str, tentativa: int, upload_id: int | None,
+            log_url: str) -> int | None:
     with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as db:
         # Serializa a vinculação de um registro enfileirado e os retries do callback inicial.
         db.execute("SELECT pg_advisory_xact_lock(31733)")
@@ -84,6 +85,10 @@ def iniciar(dsn: str, run_id: str, tentativa: int, upload_id: int | None, log_ur
                     WHERE id = %s
                 """, (run_id, tentativa, log_url, enfileirada[0]))
                 return enfileirada[0]
+            if upload[0] == "publicado":
+                # O pedido já foi atendido por outro run (ex.: cron concorrente fechou
+                # a solicitação enfileirada). Sem execução nova nem republicação.
+                return None
         return db.execute("""
             INSERT INTO app.execucao_pipeline
                 (upload_id, run_id_gh, run_attempt, status, log_url, log_resumo)
@@ -202,7 +207,9 @@ def main() -> None:
                f"/actions/runs/{run_id}/attempts/{tentativa}")
         execucao_id = iniciar(dsn, run_id, tentativa, upload_id, url)
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as arquivo:
-            arquivo.write(f"id={execucao_id}\n")
+            # Vazio sinaliza "já atendido": os passos seguintes pulam o registro
+            # e o publisher publica a landing sem vínculo de execução.
+            arquivo.write(f"id={execucao_id or ''}\n")
     else:
         caminho = Path("data/target/observatorio.duckdb")
         linhas = None
