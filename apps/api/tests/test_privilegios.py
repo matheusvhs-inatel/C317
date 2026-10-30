@@ -41,13 +41,13 @@ def papeis(banco_pg):
     # o script usa sintaxe de psql (\set, :'var'); aqui substituímos as variáveis
     sql = (
         SCRIPT.read_text(encoding="utf-8")
-        .replace(":'senha_api'", "'senha_api_teste'")
-        .replace(":'senha_publisher'", "'senha_publisher_teste'")
     )
     sql = "\n".join(
         linha
         for linha in sql.splitlines()
-        if not linha.lstrip().startswith("\\") and not linha.lstrip().startswith("--")
+        if not linha.lstrip().startswith("\\")
+        and not linha.lstrip().startswith("--")
+        and "WITH PASSWORD" not in linha
     )
     # o bloco DO $$ ... $$; contém ';' internos: executa-o inteiro e só divide o resto
     inicio, fim = sql.index("DO $$"), sql.index("END\n$$;") + len("END\n$$;")
