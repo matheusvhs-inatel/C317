@@ -235,6 +235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/uploads/{upload_id}/validacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Validacao
+         * @description Consulta até 200 rejeições salvas no recebimento; null para envios sem detalhes.
+         */
+        get: operations["validacao_api_v1_admin_uploads__upload_id__validacao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/uploads/{upload_id}/publicar": {
         parameters: {
             query?: never;
@@ -603,6 +623,18 @@ export interface components {
              * @enum {string}
              */
             papel: "admin" | "editor";
+        };
+        /**
+         * ValidacaoUpload
+         * @description Amostra persistida da validação; null indica um envio antigo sem detalhes.
+         */
+        ValidacaoUpload: {
+            /** Upload Id */
+            upload_id: number;
+            /** Linhas Rejeitadas */
+            linhas_rejeitadas: number;
+            /** Rejeicoes */
+            rejeicoes: components["schemas"]["Rejeicao"][] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1134,6 +1166,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Serviço indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    validacao_api_v1_admin_uploads__upload_id__validacao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidacaoUpload"];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Upload não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Serviço indisponível */

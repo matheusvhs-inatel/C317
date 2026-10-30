@@ -5,12 +5,14 @@ import type { components } from "@/lib/api-schema";
 export type TipoDado = components["schemas"]["UploadResumo"]["tipo_dado"];
 export type Upload = components["schemas"]["UploadResumo"];
 export type UploadRecebido = components["schemas"]["UploadRecebido"];
+export type ValidacaoUpload = components["schemas"]["ValidacaoUpload"];
 export type Publicacao = components["schemas"]["PublicacaoEnfileirada"];
 type BuscarAdmin = <T>(caminho: string, init?: RequestInit) => Promise<T>;
 export type UploadsApi = {
   listar: (signal?: AbortSignal) => Promise<Upload[]>;
   enviar: (tipo: TipoDado, arquivo: File) => Promise<UploadRecebido>;
   publicar: (id: number) => Promise<Publicacao>;
+  validacao: (id: number) => Promise<ValidacaoUpload>;
 };
 
 /** Usa a sessão do painel, inclusive a limpeza centralizada em 401. */
@@ -41,5 +43,6 @@ export function criarUploadsApi(buscarAdmin: BuscarAdmin): UploadsApi {
       return request<UploadRecebido>("/admin/uploads", { method: "POST", body });
     },
     publicar: (id) => request<Publicacao>(`/admin/uploads/${id}/publicar`, { method: "POST" }),
+    validacao: (id) => request<ValidacaoUpload>(`/admin/uploads/${id}/validacao`),
   };
 }

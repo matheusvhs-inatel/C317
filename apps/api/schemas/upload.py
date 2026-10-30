@@ -40,6 +40,14 @@ class UploadRecebido(UploadResumo):
     rejeicoes: list[Rejeicao]
 
 
+class ValidacaoUpload(BaseModel):
+    """Amostra persistida da validação; null indica um envio antigo sem detalhes."""
+
+    upload_id: int
+    linhas_rejeitadas: int
+    rejeicoes: list[Rejeicao] | None
+
+
 class PublicacaoEnfileirada(BaseModel):
     """Resposta do pedido de publicação: a execução foi registrada, não publicada."""
 

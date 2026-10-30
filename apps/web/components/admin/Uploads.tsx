@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api";
-import type { TipoDado, Upload, UploadRecebido, UploadsApi } from "@/lib/admin/uploads";
+import type { TipoDado, Upload, UploadsApi, ValidacaoUpload } from "@/lib/admin/uploads";
 
 const TIPOS: Record<TipoDado, string> = { hospedagem: "Hospedagem", emprego: "Emprego", empresas: "Empresas", fluxo: "Fluxo de visitantes" };
 const STATUS = { rascunho: "Rascunho", em_revisao: "Em revisão", publicado: "Publicado", rejeitado: "Rejeitado" };
@@ -17,7 +17,9 @@ export function Uploads({ api }: { api: UploadsApi }) {
   const [enviando, setEnviando] = useState(false);
   const [publicando, setPublicando] = useState<number | null>(null);
   const [confirmar, setConfirmar] = useState<number | null>(null);
-  const [resultado, setResultado] = useState<UploadRecebido | null>(null);
+  const [validacoes, setValidacoes] = useState<Record<number, ValidacaoUpload>>({});
+  const [detalhando, setDetalhando] = useState<number | null>(null);
+  const [consultando, setConsultando] = useState<number | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -37,10 +39,11 @@ export function Uploads({ api }: { api: UploadsApi }) {
     const arquivo = arquivoRef.current?.files?.[0];
     if (!arquivo) { setErro("Escolha uma planilha CSV ou XLSX."); return; }
     if (!/\.(csv|xlsx)$/i.test(arquivo.name)) { setErro("Use um arquivo CSV ou XLSX."); return; }
-    setEnviando(true); setErro(""); setAviso(""); setResultado(null);
+    setEnviando(true); setErro(""); setAviso(""); setConfirmar(null);
     try {
       const recebido = await api.enviar(tipo, arquivo);
-      setResultado(recebido);
+      setValidacoes((dados) => ({ ...dados, [recebido.id]: { upload_id: recebido.id, linhas_rejeitadas: recebido.linhas_rejeitadas, rejeicoes: recebido.rejeicoes } }));
+      setDetalhando(recebido.id);
       setAviso(`Arquivo recebido: ${recebido.linhas_aceitas} linhas aceitas e ${recebido.linhas_rejeitadas} rejeitadas. Confira a validação antes de publicar.`);
       if (arquivoRef.current) arquivoRef.current.value = "";
       await carregar();
@@ -48,8 +51,28 @@ export function Uploads({ api }: { api: UploadsApi }) {
     finally { setEnviando(false); }
   }
 
+  async function revisar(id: number) {
+    setConfirmar(null); setErro("");
+    if (detalhando === id) { setDetalhando(null); return; }
+    setDetalhando(id);
+    if (validacoes[id]) return;
+    setConsultando(id);
+    try {
+      const dados = await api.validacao(id);
+      setValidacoes((anteriores) => ({ ...anteriores, [id]: dados }));
+    } catch (e) {
+      setDetalhando(null);
+      setErro(e instanceof Error ? e.message : "Não foi possível consultar a validação. Tente novamente.");
+    } finally { setConsultando(null); }
+  }
+
+  function validacaoVisivel(upload: Upload) {
+    return upload.linhas_rejeitadas === 0 || (detalhando === upload.id && !!validacoes[upload.id]?.rejeicoes?.length);
+  }
+
   async function publicar(id: number) {
-    if (ocupado || lista.some((u) => u.id === id && u.execucao_ativa)) return;
+    const upload = lista.find((u) => u.id === id);
+    if (ocupado || !upload || upload.execucao_ativa || !validacaoVisivel(upload)) return;
     setPublicando(id); setErro(""); setAviso("");
     try {
       const resposta = await api.publicar(id);
@@ -84,34 +107,41 @@ export function Uploads({ api }: { api: UploadsApi }) {
       </section>
       {erro ? <p role="alert" className="rounded-lg bg-error-container p-4 text-on-surface">{erro}</p> : null}
       {aviso ? <p role="status" className="rounded-lg bg-surface-low p-4">{aviso}</p> : null}
-      {resultado && resultado.linhas_rejeitadas > 0 ? (
-        <section aria-labelledby="titulo-rejeicoes">
-          <h2 id="titulo-rejeicoes" className="text-xl font-semibold">Linhas rejeitadas</h2>
-          {resultado.rejeicoes.length < resultado.linhas_rejeitadas ? <p className="mt-2 text-sm">Mostrando {resultado.rejeicoes.length} de {resultado.linhas_rejeitadas} rejeições. Corrija a planilha e envie uma nova versão.</p> : null}
-          {resultado.rejeicoes?.length ? <div className="mt-3 overflow-x-auto" role="region" aria-label="Detalhes das linhas rejeitadas" tabIndex={0}>
-            <table className="w-full text-left"><caption className="sr-only">Validação de {resultado.nome_arquivo}</caption>
-              <thead><tr><th scope="col" className="p-2">Linha</th><th scope="col" className="p-2">Motivo</th></tr></thead>
-              <tbody>{resultado.rejeicoes.map((r, n) => <tr key={`${r.linha}-${n}`} className="border-t border-outline-variant"><th scope="row" className="p-2 font-normal">{r.linha}</th><td className="p-2">{r.motivo}</td></tr>)}</tbody>
-            </table>
-          </div> : <p className="mt-2">O servidor informou rejeições sem detalhar as linhas. Consulte o suporte antes de publicar este arquivo.</p>}
-        </section>
-      ) : null}
       <section aria-labelledby="titulo-uploads">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="titulo-uploads" className="text-xl font-semibold">Uploads enviados</h2>
           <button type="button" className="min-h-11 px-3 font-semibold text-primary" disabled={carregando || ocupado} onClick={() => { setErro(""); void carregar(); }}>Atualizar lista</button>
         </div>
         {carregando ? <p role="status">Carregando uploads…</p> : lista.length === 0 ? <p className="mt-3">Nenhuma planilha enviada.</p> : (
-          <ul className="mt-3 space-y-3">{lista.map((u) => <li key={u.id} className="rounded-xl border border-outline-variant bg-white p-4">
+          <ul className="mt-3 space-y-3">{lista.map((u) => {
+            const rejeicoes = validacoes[u.id]?.rejeicoes;
+            return <li key={u.id} className="rounded-xl border border-outline-variant bg-white p-4">
             <h3 className="break-all font-semibold">{u.nome_arquivo}</h3>
             <p className="mt-1 text-sm">{TIPOS[u.tipo_dado]} · {STATUS[u.status]} · {u.linhas_aceitas} aceitas · {u.linhas_rejeitadas} rejeitadas</p>
+            {u.linhas_rejeitadas > 0 ? <>
+              <button type="button" className="mt-2 min-h-11 font-semibold text-primary underline" disabled={ocupado || consultando !== null} aria-expanded={detalhando === u.id} aria-controls={`validacao-${u.id}`} onClick={() => void revisar(u.id)}>{detalhando === u.id ? "Ocultar validação" : "Ver validação"}<span className="sr-only"> de {u.nome_arquivo}</span></button>
+              <section id={`validacao-${u.id}`} hidden={detalhando !== u.id} aria-labelledby={`titulo-rejeicoes-${u.id}`} className="mt-3">
+                <h4 id={`titulo-rejeicoes-${u.id}`} className="font-semibold">Linhas rejeitadas</h4>
+                {consultando === u.id ? <p role="status">Carregando validação…</p> : rejeicoes?.length ? <>
+                  {rejeicoes.length < u.linhas_rejeitadas ? <p className="mt-2 text-sm">Mostrando {rejeicoes.length} de {u.linhas_rejeitadas} rejeições. Corrija a planilha e envie uma nova versão.</p> : null}
+                  <div className="mt-3 overflow-x-auto" role="region" aria-label={`Detalhes das linhas rejeitadas de ${u.nome_arquivo}`} tabIndex={0}>
+                    <table className="w-full text-left"><caption className="sr-only">Validação de {u.nome_arquivo}</caption>
+                      <thead><tr><th scope="col" className="p-2">Linha</th><th scope="col" className="p-2">Motivo</th></tr></thead>
+                      <tbody>{rejeicoes.map((r, n) => <tr key={`${r.linha}-${n}`} className="border-t border-outline-variant"><th scope="row" className="p-2 font-normal">{r.linha}</th><td className="p-2">{r.motivo}</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                </> : <p className="mt-2">Os motivos da validação deste envio não estão disponíveis. Consulte o suporte antes de publicar este arquivo.</p>}
+              </section>
+            </> : null}
             {u.execucao_ativa && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
               <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar publicação de ${u.nome_arquivo}`}>
                 <p>Solicitar a publicação de {u.nome_arquivo}? Confira as linhas rejeitadas antes de continuar.</p>
                 <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>
                   <button className="min-h-11 px-4 font-semibold text-primary" disabled={ocupado} onClick={() => setConfirmar(null)}>Cancelar</button></div>
               </div>
-            ) : <button className={`${botao} mt-3`} disabled={ocupado} onClick={() => setConfirmar(u.id)}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button> : null}
-          </li>)}</ul>
+            ) : <><button className={`${botao} mt-3`} disabled={ocupado || !validacaoVisivel(u)} onClick={() => setConfirmar(u.id)}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button>
+              {!validacaoVisivel(u) ? <p className="mt-2 text-sm">Consulte a validação deste arquivo antes de publicar.</p> : null}</> : null}
+          </li>;
+          })}</ul>
         )}
       </section>
     </div>
