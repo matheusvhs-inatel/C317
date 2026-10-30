@@ -39,6 +39,7 @@ Pipeline de dados → Run workflow*):
 1. `publish/montar_landing.py` — monta `landing/` com os dados simulados (`mock/landing`) e os
    uploads do bucket (`landing/<tipo>/`); sem `SUPABASE_URL`, usa só os simulados.
 2. `dbt build` — se algum teste falhar, para aqui e nada é publicado.
+   `publish/execucoes.py` marca o run em `app.execucao_pipeline` (iniciar/finalizar; UC11).
 3. `publish/publicar.py` — copia as `pub_*` para `serving.*` numa única transação (ADR-003);
    recusa série vazia e não republica se o checksum não mudou.
 4. A quarentena (`target/quarentena.csv`) e o `run_results.json` ficam anexados ao run.
