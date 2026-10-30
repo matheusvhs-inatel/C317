@@ -5,11 +5,10 @@
  *  GET  /api/v1/admin/me     Authorization: Bearer <jwt>  ->  { id, nome, email, papel }
  *
  * O JWT dura 30 minutos por padrão, não há refresh token nem rota de logout: "sair" é esquecer o
- * token. A sessão fica em sessionStorage (some ao fechar a aba) porque a API devolve o token no
- * corpo da resposta, e não em cookie httpOnly.
+ * token. A sessão existe apenas em memória e termina ao recarregar a página.
  */
 const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
-const CHAVE_SESSAO = "obs-turismo:sessao-admin";
+let sessaoEmMemoria: Sessao | null = null;
 
 export type Papel = "admin" | "editor";
 
@@ -85,6 +84,11 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
   }
 
   if (resposta.status === 401) throw new ErroLogin("credenciais", "E-mail ou senha inválidos.");
+  if (resposta.status === 429) {
+    const segundos = Number(resposta.headers.get("Retry-After"));
+    const espera = Number.isFinite(segundos) && segundos > 0 ? `Aguarde ${Math.ceil(segundos)} segundos` : "Aguarde alguns minutos";
+    throw new ErroLogin("indisponivel", `Muitas tentativas de acesso. ${espera} e tente novamente.`);
+  }
   if (resposta.status === 422) throw new ErroLogin("validacao", "Informe um e-mail e uma senha válidos.");
   if (resposta.status === 503) {
     throw new ErroLogin("indisponivel", "O acesso ao painel está indisponível no momento. Tente novamente mais tarde.");
@@ -100,33 +104,18 @@ export async function entrar(email: string, senha: string): Promise<Sessao> {
   }
 }
 
+/** Não recupera tokens legados do armazenamento do navegador. */
 export function lerSessao(): Sessao | null {
-  try {
-    const bruto = window.sessionStorage.getItem(CHAVE_SESSAO);
-    if (!bruto) return null;
-    const sessao = JSON.parse(bruto) as Sessao;
-    if (!sessao?.token || typeof sessao.expiraEm !== "number" || Date.now() >= sessao.expiraEm) {
-      limparSessao();
-      return null;
-    }
-    return sessao;
-  } catch {
-    return null;
-  }
+  if (sessaoEmMemoria && Date.now() >= sessaoEmMemoria.expiraEm) limparSessao();
+  return sessaoEmMemoria;
 }
-
-export function salvarSessao(sessao: Sessao) {
-  try {
-    window.sessionStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
-  } catch {
-    // Sem armazenamento (modo privado restrito): a sessão vale só até recarregar a página.
-  }
-}
-
+export function salvarSessao(sessao: Sessao) { sessaoEmMemoria = sessao; }
 export function limparSessao() {
-  try {
-    window.sessionStorage.removeItem(CHAVE_SESSAO);
-  } catch {
-    // Nada a limpar.
+  sessaoEmMemoria = null;
+  // Migração: apaga qualquer sessão da versão anterior sem importá-la para a memória.
+  if (typeof window !== "undefined") {
+    for (const nome of ["sessionStorage", "localStorage"] as const) {
+      try { window[nome].removeItem("obs-turismo:sessao-admin"); } catch { /* armazenamento restrito */ }
+    }
   }
 }

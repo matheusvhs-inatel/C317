@@ -12,6 +12,10 @@ from urllib.request import urlopen
 
 import psycopg
 import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+
+from config import settings
 
 RAIZ = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(RAIZ / "data" / "publish"))
@@ -45,7 +49,7 @@ def test_upload_parcial_com_nulo_persiste_motivos_em_jsonb(api_pg):
 
 @pytest.fixture
 def gold():
-    agora = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
     dados = {
         "indicador": (
             [
@@ -71,14 +75,14 @@ def gold():
         ),
         "serie": (
             ["indicador_id", "periodo", "setor", "valor", "fonte", "atualizado_em"],
-            [("teste", date(2026, 10, 1), "total", 10, "Dados simulados", agora)],
+            [("teste", date(2026, 10, 1), "total", 10, "Dados simulados", now)],
         ),
         "resumo_card": (
             ["indicador_id", "valor_atual", "variacao_pct", "periodo_ref"],
             [("teste", 10, None, date(2026, 10, 1))],
         ),
     }
-    return dados, ("gold-de-teste", agora, 1, "gold-sem-alteracoes")
+    return dados, ("gold-de-teste", now, 1, "gold-sem-alteracoes")
 
 
 def enviar(api, pdf, numero=1):
@@ -99,8 +103,8 @@ def enviar(api, pdf, numero=1):
 def snapshot(dsn):
     with psycopg.connect(dsn) as db:
         return {
-            tabela: db.execute(f"SELECT * FROM serving.{tabela} ORDER BY 1").fetchall()
-            for tabela in ("indicador", "serie", "resumo_card", "relatorio", "versao")
+            table: db.execute(f"SELECT * FROM serving.{table} ORDER BY 1").fetchall()
+            for table in ("indicador", "serie", "resumo_card", "relatorio", "versao")
         }
 
 
@@ -128,9 +132,9 @@ def test_fluxo_pdf_so_fica_publico_apos_publisher(api_pg, pdf_valido, gold):
         f"/api/v1/relatorios/{resposta.json()['id']}/download", follow_redirects=False
     )
     assert download.status_code == 307
-    with urlopen(download.headers["location"]) as arquivo:
-        assert arquivo.headers["Content-Type"] == "application/pdf"
-        assert arquivo.read() == pdf_valido
+    with urlopen(download.headers["location"]) as spool:
+        assert spool.headers["Content-Type"] == "application/pdf"
+        assert spool.read() == pdf_valido
     assert storage.chamadas[-1][0] == "POST"
     assert b'"expiresIn": 300' in storage.chamadas[-1][3]
     with psycopg.connect(dsn) as db:
@@ -554,6 +558,30 @@ def test_provenance_audit_failure_keeps_serving_unchanged(api_pg, gold):
     finally:
         with psycopg.connect(dsn) as db:
             db.execute("ALTER TABLE app.auditoria DROP CONSTRAINT blocked_provenance_test")
+
+
+def test_limite_login_compartilhado_entre_sessoes_postgres(api_pg, monkeypatch):
+    from fastapi import HTTPException
+    from services.login_limits import check_limit
+    _, dsn, _, _ = api_pg
+    monkeypatch.setattr(settings, "login_account_limit", 3)
+    engine = create_engine(dsn.replace("postgresql://", "postgresql+psycopg://", 1))
+    def tentativa(indice):
+        with Session(engine) as db:
+            try:
+                check_limit(db, "concorrente@example.org", f"192.0.2.{indice+1}", now=100)
+                return 200
+            except HTTPException as erro:
+                return erro.status_code
+    try:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            resultados = list(pool.map(tentativa, range(8)))
+        assert resultados.count(200) == 3
+        assert resultados.count(429) == 5
+        with Session(engine) as db:
+            check_limit(db, "concorrente@example.org", "192.0.2.99", now=100+settings.login_window_seconds)
+    finally:
+        engine.dispose()
 
 
 def test_upload_sem_contribuicao_para_indicadores_nao_publica(api_pg, gold):

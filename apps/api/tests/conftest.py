@@ -9,7 +9,7 @@ from io import BytesIO
 from pathlib import Path
 from secrets import token_urlsafe
 from types import SimpleNamespace
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 from uuid import uuid4
 
 import psycopg
@@ -67,7 +67,7 @@ def engine_pg(banco_pg):
     # Só limpa o banco novo criado por esta sessão, depois de aplicar as migrações.
     with psycopg.connect(banco_pg) as db:
         db.execute("""TRUNCATE app.auditoria, app.relatorio, app.upload, app.execucao_pipeline,
-            app.usuario, serving.relatorio, serving.serie, serving.resumo_card,
+            app.login_limits, app.usuario, serving.relatorio, serving.serie, serving.resumo_card,
             serving.indicador, serving.versao RESTART IDENTITY CASCADE""")
     engine = create_engine(banco_pg.replace("postgresql://", "postgresql+psycopg://", 1))
     try:
@@ -172,7 +172,7 @@ def storage_local(monkeypatch):
             url = urlsplit(self.path)
             if (
                 not url.path.startswith("/storage/v1/object/sign/c317/")
-                or url.query != "token=assinatura-local"
+                or parse_qs(url.query).get("token") != ["assinatura-local"]
             ):
                 return self._responder(403)
             caminho = unquote(url.path.removeprefix("/storage/v1/object/sign/c317/"))

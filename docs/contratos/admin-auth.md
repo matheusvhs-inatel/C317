@@ -1,7 +1,7 @@
 # Autenticação do painel — UC06 / #28
 
 A API autentica contas individuais de `app.usuario`, com hash Argon2id em `senha_hash`.
-A tabela já existe na migração 0001: não há mudança no banco nem acesso ao plano analítico.
+A conta existe desde a migração 0001. A #103 acrescenta contadores efêmeros em app.login_limits; não há acesso ao plano analítico.
 As consultas públicas continuam anônimas.
 
 ## Configuração e primeira conta
@@ -45,6 +45,7 @@ O JWT usa HS256 com algoritmo fixo, `sub` igual ao ID do usuário, `iat`, `exp`,
 As respostas de login e sessão têm `Cache-Control: no-store`.
 
 - 401: e-mail ou senha incorretos, conta inexistente ou inativa; a mensagem é a mesma.
+- 429: excesso de tentativas, mensagem genérica e `Retry-After` em segundos.
 - 422: corpo inválido.
 - 503: autenticação sem chave configurada.
 
@@ -81,3 +82,12 @@ login, declaram essa proteção e que as operações públicas permanecem sem ex
 
 Validação automatizada usa SQLite isolado para os contratos HTTP, senha, criação de usuário,
 assinatura/expiração do JWT, desativação e papéis. Não cria contas no banco compartilhado.
+
+## Limites de login (#103)
+
+Janela fixa de 15 minutos, 30 tentativas por origem e 10 por conta; os parâmetros são
+LOGIN_WINDOW_SECONDS, LOGIN_ORIGIN_LIMIT e LOGIN_ACCOUNT_LIMIT. Contadores compartilhados
+no PostgreSQL, sem bloqueio permanente ou extensão da janela por tentativas bloqueadas.
+Migração obrigatória antes do deploy. Sem conexão ao contador, login retorna 503.
+Política de proxies, evidências e limitações em [seguranca-103.md](../seguranca-103.md).
+403 mantém a sessão; 401 encerra. Memória não elimina o risco de XSS.

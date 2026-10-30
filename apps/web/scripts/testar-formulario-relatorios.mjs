@@ -42,7 +42,7 @@ async function responde(url) {
 // Reutiliza servidores já no ar (API em 8123, web em 3018); senão sobe os dois.
 if (!(await responde(`${API}/health`))) {
   const api = spawn(
-    fileURLToPath(new URL("../../../apps/api/.venv/bin/python", import.meta.url)),
+    process.env.TEST_PYTHON ?? fileURLToPath(new URL("../../../apps/api/.venv/bin/python", import.meta.url)),
     [fileURLToPath(new URL("./api_teste.py", import.meta.url)), "--porta", "8123", "--cors", WEB],
     { stdio: ["ignore", "pipe", "pipe"] },
   );
@@ -141,7 +141,7 @@ try {
   await card.click();
   await page.waitForURL(`${WEB}/admin/relatorios`);
   ok("card da home abre a página");
-  await page.goto(`${WEB}/admin`);
+  await page.getByRole("link", { name: "Início", exact: true }).click();
   await page.getByRole("link", { name: "Relatórios", exact: true }).click();
   await page.waitForURL(`${WEB}/admin/relatorios`);
   assert.equal(await page.getByRole("link", { name: "Relatórios", exact: true }).getAttribute("aria-current"), "page");
@@ -280,13 +280,13 @@ try {
 
   // 9) 403 real: papel rebaixado no banco → permissão insuficiente, sessão preservada.
   await entrar(page);
-  await page.goto(`${WEB}/admin/relatorios`);
+  await page.getByRole("link", { name: "Relatórios", exact: true }).click();
   await fetch(`${API}/_teste/usuario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: EMAIL, papel: "leitor" }) });
   await preencher(page, { numero: String(N0 + 4) });
   await submeter(page);
   await alertaCom(page, /permissão/i);
   assert.ok(page.url().includes("/admin/relatorios"));
-  assert.notEqual(await page.evaluate(() => window.sessionStorage.getItem("obs-turismo:sessao-admin")), null);
+  assert.equal(await page.evaluate(() => window.sessionStorage.getItem("obs-turismo:sessao-admin")), null);
   ok("403 real mantém sessão e mostra permissão");
   await fetch(`${API}/_teste/usuario`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: EMAIL, papel: "editor" }) });
 
@@ -294,7 +294,7 @@ try {
   const mobile = await contexto.newPage();
   await mobile.setViewportSize({ width: 390, height: 844 });
   await entrar(mobile);
-  await mobile.goto(`${WEB}/admin/relatorios`);
+  await mobile.getByRole("link", { name: "Relatórios", exact: true }).click();
   const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   assert.ok(overflow <= 0, `overflow horizontal: ${overflow}px`);
   // axe-core não está no cache local (sem rede); conferimos nome acessível dos
