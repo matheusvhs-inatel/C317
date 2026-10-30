@@ -7,10 +7,6 @@ import { useAuth } from "@/lib/AuthContext";
 
 const ROTULO_PAPEL = { admin: "administrador", editor: "editor" } as const;
 
-const SECOES = [
-  { titulo: "Execuções do pipeline", texto: "Acompanhe o processamento dos dados e as linhas rejeitadas.", Icone: Workflow },
-];
-
 export default function PainelInicialPage() {
   const { sessao } = useAuth();
   if (!sessao) return null;
@@ -74,18 +70,23 @@ export default function PainelInicialPage() {
             </div>
           </Link>
         </li>
-        {SECOES.map(({ titulo, texto, Icone }) => (
-          <li key={titulo} className="rounded-xl border border-dashed border-outline-variant bg-white p-5">
+        <li>
+          <Link
+            href="/admin/execucoes"
+            className="block h-full rounded-xl border border-outline-variant bg-white p-5 transition-colors hover:border-primary hover:bg-surface-low"
+          >
             <div className="flex items-start gap-3">
-              <Icone aria-hidden className="mt-0.5 size-6 shrink-0 text-secondary" />
+              <Workflow aria-hidden className="mt-0.5 size-6 shrink-0 text-secondary" />
               <div className="space-y-1">
-                <h2 className="text-lg font-semibold">{titulo}</h2>
-                <p className="text-sm text-on-surface-variant">{texto}</p>
-                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-on-surface-variant">Em breve</p>
+                <h2 className="text-lg font-semibold">Execuções do pipeline</h2>
+                <p className="text-sm text-on-surface-variant">
+                  Acompanhe o processamento dos dados e as linhas rejeitadas.
+                </p>
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-primary">Abrir</p>
               </div>
             </div>
-          </li>
-        ))}
+          </Link>
+        </li>
       </ul>
     </>
   );
