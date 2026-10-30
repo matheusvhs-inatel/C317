@@ -81,8 +81,22 @@ try {
   await page.reload();
   await page.getByText("Publicação solicitada; aguarde o resultado do pipeline.",{exact:true}).waitFor();
   assert.equal(await page.getByRole("button",{name:"Publicar fluxo-e2e.csv",exact:true}).count(),0);
+  let liberarValidacao;
+  const consultaPendente=new Promise(resolve=>{liberarValidacao=resolve;});
+  await page.route(API+"/api/v1/admin/uploads/*/validacao",async route=>{
+    await consultaPendente;
+    const id=Number(new URL(route.request().url()).pathname.split("/").at(-2));
+    await route.fulfill({json:{upload_id:id,linhas_rejeitadas:1,rejeicoes:null}});
+  },{times:1});
   await page.getByRole("button",{name:"Ver validação de outro-fluxo.csv",exact:true}).click();
-  await page.getByRole("cell",{name:'visitantes inválido: "-1"',exact:true}).waitFor();
+  await page.getByRole("status").filter({hasText:"Carregando validação"}).waitFor();
+  assert(await page.getByRole("button",{name:"Publicar outro-fluxo.csv",exact:true}).isDisabled());
+  liberarValidacao();
+  const ciencia=page.getByRole("checkbox",{name:"Estou ciente de que os motivos de rejeição de outro-fluxo.csv não estão disponíveis.",exact:true});
+  await ciencia.waitFor();
+  assert(await page.getByRole("button",{name:"Publicar outro-fluxo.csv",exact:true}).isDisabled());
+  await ciencia.check();
+  assert(await page.getByRole("button",{name:"Publicar outro-fluxo.csv",exact:true}).isEnabled());
   await page.getByRole("button",{name:"Publicar outro-fluxo.csv",exact:true}).click();
   const outraAba=await context.newPage();
   await outraAba.goto(WEB+"/admin/uploads");

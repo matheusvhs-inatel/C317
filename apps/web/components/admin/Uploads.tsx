@@ -20,6 +20,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
   const [validacoes, setValidacoes] = useState<Record<number, ValidacaoUpload>>({});
   const [detalhando, setDetalhando] = useState<number | null>(null);
   const [consultando, setConsultando] = useState<number | null>(null);
+  const [cienteSemDetalhes, setCienteSemDetalhes] = useState<number | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const arquivoRef = useRef<HTMLInputElement>(null);
@@ -39,7 +40,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
     const arquivo = arquivoRef.current?.files?.[0];
     if (!arquivo) { setErro("Escolha uma planilha CSV ou XLSX."); return; }
     if (!/\.(csv|xlsx)$/i.test(arquivo.name)) { setErro("Use um arquivo CSV ou XLSX."); return; }
-    setEnviando(true); setErro(""); setAviso(""); setConfirmar(null);
+    setEnviando(true); setErro(""); setAviso(""); setConfirmar(null); setCienteSemDetalhes(null);
     try {
       const recebido = await api.enviar(tipo, arquivo);
       setLista((uploads) => [recebido, ...uploads.filter((u) => u.id !== recebido.id)].slice(0, 200));
@@ -53,7 +54,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
   }
 
   async function revisar(id: number) {
-    setConfirmar(null); setErro("");
+    setConfirmar(null); setErro(""); setCienteSemDetalhes(null);
     if (detalhando === id) { setDetalhando(null); return; }
     setDetalhando(id);
     if (validacoes[id]) return;
@@ -68,7 +69,9 @@ export function Uploads({ api }: { api: UploadsApi }) {
   }
 
   function validacaoVisivel(upload: Upload) {
-    return upload.linhas_rejeitadas === 0 || (detalhando === upload.id && !!validacoes[upload.id]?.rejeicoes?.length);
+    const validacao = validacoes[upload.id];
+    return upload.linhas_rejeitadas === 0 || (detalhando === upload.id && !!validacao &&
+      (!!validacao.rejeicoes?.length || (validacao.rejeicoes === null && cienteSemDetalhes === upload.id)));
   }
 
   async function publicar(id: number) {
@@ -130,13 +133,19 @@ export function Uploads({ api }: { api: UploadsApi }) {
                       <tbody>{rejeicoes.map((r, n) => <tr key={`${r.linha}-${n}`} className="border-t border-outline-variant"><th scope="row" className="p-2 font-normal">{r.linha}</th><td className="p-2">{r.motivo}</td></tr>)}</tbody>
                     </table>
                   </div>
+                </> : rejeicoes === null ? <>
+                  <p className="mt-2">Os motivos da validação deste envio antigo não estão disponíveis. Reenvie a planilha para validar novamente ou confirme que deseja publicar sem esses detalhes.</p>
+                  {u.status === "em_revisao" && !u.execucao_ativa ? <label className="mt-2 flex min-h-11 items-center gap-2">
+                    <input type="checkbox" checked={cienteSemDetalhes === u.id} disabled={ocupado} onChange={(e) => { setCienteSemDetalhes(e.target.checked ? u.id : null); setConfirmar(null); }} />
+                    Estou ciente de que os motivos de rejeição de {u.nome_arquivo} não estão disponíveis.
+                  </label> : null}
                 </> : <p className="mt-2">Os motivos da validação deste envio não estão disponíveis. Consulte o suporte antes de publicar este arquivo.</p>}
               </section>
             </> : null}
             {u.execucao_ativa && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
               <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar publicação de ${u.nome_arquivo}`}>
-                <p>Solicitar a publicação de {u.nome_arquivo}? Confira as linhas rejeitadas antes de continuar.</p>
-                <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>
+                <p>Solicitar a publicação de {u.nome_arquivo}? {rejeicoes === null ? "Os motivos das linhas rejeitadas não estão disponíveis. Confirma a publicação sem esses detalhes?" : "Confira as linhas rejeitadas antes de continuar."}</p>
+                <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado || !validacaoVisivel(u)} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>
                   <button className="min-h-11 px-4 font-semibold text-primary" disabled={ocupado} onClick={() => setConfirmar(null)}>Cancelar</button></div>
               </div>
             ) : <><button className={`${botao} mt-3`} disabled={ocupado || !validacaoVisivel(u)} onClick={() => setConfirmar(u.id)}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button>
