@@ -10,35 +10,41 @@ from database import get_db
 from main import app
 
 
-@pytest.fixture
-def api():
-    engine = create_engine(
-        "sqlite+pysqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+@pytest.fixture(params=["sqlite", "postgresql"])
+def api(request):
+    if request.param == "postgresql":
+        engine = request.getfixturevalue("engine_pg")
+    else:
+        engine = create_engine(
+            "sqlite+pysqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
     with engine.begin() as db:
-        db.exec_driver_sql("ATTACH DATABASE ':memory:' AS serving")
-        db.exec_driver_sql("""
-            CREATE TABLE serving.indicador (
-                indicador_id text, nome text, unidade text, descricao text,
-                fonte text, metodologia text, periodicidade text
-            )
-        """)
-        db.exec_driver_sql("""
-            CREATE TABLE serving.serie (
-                indicador_id text, periodo date, setor text, valor numeric,
-                fonte text, atualizado_em text
-            )
-        """)
-        db.exec_driver_sql("""
-            CREATE TABLE serving.resumo_card (
-                indicador_id text, valor_atual numeric, variacao_pct numeric, periodo_ref date
-            )
-        """)
-        db.exec_driver_sql("""
-            CREATE TABLE serving.versao (versao text, gerado_em text)
-        """)
+        if request.param == "sqlite":
+            db.exec_driver_sql("ATTACH DATABASE ':memory:' AS serving")
+            db.exec_driver_sql("""
+                CREATE TABLE serving.indicador (
+                    indicador_id text, nome text, unidade text, descricao text,
+                    fonte text, metodologia text, periodicidade text
+                )
+            """)
+            db.exec_driver_sql("""
+                CREATE TABLE serving.serie (
+                    indicador_id text, periodo date, setor text, valor numeric,
+                    fonte text, atualizado_em text
+                )
+            """)
+            db.exec_driver_sql("""
+                CREATE TABLE serving.resumo_card (
+                    indicador_id text, valor_atual numeric, variacao_pct numeric, periodo_ref date
+                )
+            """)
+            db.exec_driver_sql("""
+                CREATE TABLE serving.versao (
+                    versao text, gerado_em text, linhas bigint, checksum text
+                )
+            """)
         db.exec_driver_sql("""
             INSERT INTO serving.indicador VALUES
                 ('leitos', 'Leitos disponíveis', 'leitos', NULL,
@@ -61,9 +67,9 @@ def api():
                 ('visitantes', NULL, NULL, NULL)
         """)
         db.exec_driver_sql("""
-            INSERT INTO serving.versao VALUES
-                ('seed', '2026-07-01T12:00:00Z'),
-                ('publicada', '2026-08-01T12:00:00Z')
+            INSERT INTO serving.versao (versao, gerado_em, linhas, checksum) VALUES
+                ('seed', '2026-07-01T12:00:00Z', 3, 'checksum-seed'),
+                ('publicada', '2026-08-01T12:00:00Z', 3, 'checksum-publicada')
         """)
 
     def get_test_db():
@@ -76,7 +82,8 @@ def api():
             yield client, engine
     finally:
         app.dependency_overrides.clear()
-        engine.dispose()
+        if request.param == "sqlite":
+            engine.dispose()
 
 
 def test_catalogo_e_cards_publicados(api):
@@ -159,6 +166,24 @@ def test_intervalo_invalido(api):
         == 422
     )
     assert client.get("/api/v1/series").status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("filters", "expected"),
+    [
+        ({"de": "2026-07-01"}, [("2026-07-01", "hospedagem"), ("2026-07-01", "total")]),
+        ({"ate": "2026-06-01"}, [("2026-06-01", "total")]),
+        ({"setor": "hospedagem"}, [("2026-07-01", "hospedagem")]),
+        ({"de": "2027-01-01"}, []),
+        ({"indicador": "inexistente"}, []),
+        ({"setor": "total' OR 1=1 --"}, []),
+    ],
+)
+def test_independent_filters_and_unmatched_values(api, filters, expected):
+    client, _ = api
+    response = client.get("/api/v1/series", params={"indicador": "leitos", **filters})
+    assert response.status_code == 200
+    assert [(p["periodo"], p["setor"]) for p in response.json()] == expected
 
 
 def test_versao_mais_recente_e_ausencia_de_publicacao(api):

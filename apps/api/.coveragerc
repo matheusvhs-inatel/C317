@@ -1,0 +1,11 @@
+[run]
+branch = True
+source = .
+relative_files = True
+omit =
+    .venv/*
+    tests/*
+    migrations/*
+
+[report]
+show_missing = True
