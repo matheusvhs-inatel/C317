@@ -92,6 +92,30 @@ def api_pg(banco_pg, monkeypatch, storage_local):
         engine.dispose()
 
 
+def test_upload_parcial_com_nulo_persiste_motivos_em_jsonb(api_pg):
+    client, dsn, headers, _ = api_pg
+    resposta = client.post(
+        "/api/v1/admin/uploads",
+        headers=headers,
+        data={"tipo_dado": "fluxo"},
+        files={"arquivo": ("fluxo.csv", b"periodo;visitantes\n2026-01;10\n2026-02;erro\x00\n")},
+    )
+    assert resposta.status_code == 201, resposta.text
+    corpo = resposta.json()
+    assert (corpo["linhas_aceitas"], corpo["linhas_rejeitadas"]) == (1, 1)
+    assert corpo["rejeicoes"] == [{"linha": 3, "motivo": r'visitantes inválido: "erro\u0000"'}]
+    with psycopg.connect(dsn) as db:
+        detalhe = db.execute(
+            "SELECT detalhe FROM app.auditoria WHERE entidade = 'upload' AND acao = 'recebeu'"
+        ).fetchone()[0]
+        assert detalhe["rejeicoes"] == corpo["rejeicoes"]
+    consulta = client.get(
+        f"/api/v1/admin/uploads/{corpo['id']}/validacao", headers=headers
+    )
+    assert consulta.status_code == 200
+    assert consulta.json()["rejeicoes"] == corpo["rejeicoes"]
+
+
 @pytest.fixture
 def gold():
     agora = datetime.now(timezone.utc)

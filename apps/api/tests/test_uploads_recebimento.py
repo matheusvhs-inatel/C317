@@ -125,6 +125,26 @@ def test_csv_valido_vai_para_a_landing_com_rejeicoes_e_auditoria(api_uploads, pa
         assert auditoria.detalhe["rejeicoes"] == corpo["rejeicoes"]
 
 
+def test_motivos_com_nulos_sao_escapados_antes_da_auditoria(api_uploads):
+    client, engine, headers, storage = api_uploads
+    resposta = enviar(
+        client, headers["editor"], "periodo;visitantes\n2026-01;10\n2026-02;erro\x00\n",
+        "fluxo", "fluxo.csv",
+    )
+    assert resposta.status_code == 201
+    corpo = resposta.json()
+    assert (corpo["linhas_aceitas"], corpo["linhas_rejeitadas"]) == (1, 1)
+    assert corpo["rejeicoes"] == [{"linha": 3, "motivo": r'visitantes inválido: "erro\u0000"'}]
+    with Session(engine) as db:
+        auditoria = db.scalar(select(Auditoria))
+        assert auditoria.detalhe["rejeicoes"] == corpo["rejeicoes"]
+    detalhe = client.get(
+        f"/api/v1/admin/uploads/{corpo['id']}/validacao", headers=headers["editor"]
+    ).json()
+    assert detalhe["rejeicoes"] == corpo["rejeicoes"]
+    assert b"erro\x00" in next(iter(storage.objetos.values()))
+
+
 def test_validacao_de_cada_upload_persiste_apos_novo_envio(api_uploads):
     client, _, headers, _ = api_uploads
     primeiro = enviar(client, headers["admin"], HOSPEDAGEM).json()

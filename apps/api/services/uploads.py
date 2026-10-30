@@ -149,7 +149,7 @@ def receber(
 
     upload.status = "em_revisao"
     rejeicoes = [
-        Rejeicao(linha=linha, motivo=motivo)
+        Rejeicao(linha=linha, motivo=motivo.replace("\x00", r"\u0000"))
         for linha, motivo in resultado.rejeicoes[:MAX_REJEICOES]
     ]
     try:
