@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from secrets import token_urlsafe
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 from uuid import uuid4
 
 import psycopg
@@ -40,12 +40,12 @@ def create_storage():
     token = token_urlsafe(32)
 
     class Handler(BaseHTTPRequestHandler):
-        def respond(self, status, body, content_type="application/json"):
+        def respond(self, status, body, content_type="application/json", attachment=False):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
-            if content_type == "application/pdf":
-                self.send_header("Content-Disposition", 'attachment; filename="relatorio-e2e.pdf"')
+            if attachment:
+                self.send_header("Content-Disposition", 'attachment; filename="relatorio.pdf"')
             self.end_headers()
             self.wfile.write(body)
 
@@ -66,9 +66,10 @@ def create_storage():
             url = urlsplit(self.path)
             prefix = "/storage/v1/object/sign/c317/"
             name = unquote(url.path.removeprefix(prefix))
-            if not url.path.startswith(prefix) or url.query != f"token={token}" or name not in objects:
+            params = parse_qs(url.query)
+            if not url.path.startswith(prefix) or params.get("token") != [token] or name not in objects:
                 return self.respond(404, b"{}")
-            self.respond(200, objects[name], "application/pdf")
+            self.respond(200, objects[name], "application/pdf", attachment=params.get("download") == ["relatorio.pdf"])
 
         def log_message(self, *args):
             pass

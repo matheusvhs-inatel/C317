@@ -108,13 +108,14 @@ test("UC05 — filtros selecionam o relatório e o link entrega o PDF através d
   const redirecting = page.context().waitForEvent("response", (response) => (
     response.url() === "http://127.0.0.1:8125/api/v1/relatorios/1/download"
   ));
-  const downloading = page.waitForEvent("download");
+  // O link abre outra aba: o download pode pertencer à página original ou ao popup.
+  const downloading = page.context().waitForEvent("download");
   await link.click();
   expect((await redirecting).status()).toBe(307);
   const download = await downloading;
   expect(await download.failure()).toBeNull();
-  expect(download.suggestedFilename()).toBe("relatorio-e2e.pdf");
-  const file = test_info.outputPath("relatorio-e2e.pdf");
+  expect(download.suggestedFilename()).toBe("relatorio.pdf");
+  const file = test_info.outputPath("relatorio.pdf");
   await download.saveAs(file);
   const bytes = await readFile(file);
   expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
