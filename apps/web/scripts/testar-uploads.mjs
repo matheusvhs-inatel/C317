@@ -58,6 +58,7 @@ try {
   assert(await page.getByRole("button",{name:"Publicar fluxo-e2e.csv",exact:true}).isDisabled());
   await page.getByRole("button",{name:"Ver validação de fluxo-e2e.csv",exact:true}).click();
   await page.getByRole("cell",{name:/visitantes inválido/}).waitFor();
+  await page.getByLabel("Tipo de dado").selectOption("fluxo");
   await page.getByLabel("Planilha CSV ou XLSX").setInputFiles({name:"outro-fluxo.csv",mimeType:"text/csv",buffer:Buffer.from("periodo;visitantes\n2026-03;25\n2026-04;-1\n")});
   await page.getByRole("button",{name:"Enviar para validação"}).click();
   await page.getByRole("heading",{name:"outro-fluxo.csv",exact:true}).waitFor();
