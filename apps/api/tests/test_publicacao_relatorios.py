@@ -3,93 +3,20 @@
 Só roda com TEST_DATABASE_URL apontando ao banco descartável do Compose de relatórios.
 """
 
-import os
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
 from pathlib import Path
 from secrets import token_urlsafe
-from urllib.parse import urlsplit
 from urllib.request import urlopen
 
 import psycopg
 import pytest
-from fastapi.testclient import TestClient
-from pydantic import SecretStr
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session
-
-from config import settings
-from database import get_db
-from main import app
-from models.usuario import Usuario
-from services.auth import emitir_token
 
 RAIZ = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(RAIZ / "data" / "publish"))
 import execucoes  # noqa: E402
 import publicar  # noqa: E402
-
-
-@pytest.fixture(scope="module")
-def banco_pg():
-    dsn = os.environ.get("TEST_DATABASE_URL")
-    if not dsn:
-        pytest.skip("Requer o Postgres descartável de scripts/relatorios/compose.yml")
-    url = urlsplit(dsn)
-    if (
-        url.hostname not in ("127.0.0.1", "localhost")
-        or url.port != 15435
-        or url.path != "/c317_relatorios_test"
-    ):
-        pytest.fail(
-            "TEST_DATABASE_URL deve apontar somente ao banco local descartável de relatórios"
-        )
-    ambiente = {**os.environ, "DATABASE_URL": dsn, "JWT_SECRET": ""}
-    resultado = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=RAIZ / "apps" / "api",
-        env=ambiente,
-        capture_output=True,
-        text=True,
-    )
-    assert resultado.returncode == 0, resultado.stderr
-    yield dsn
-
-
-@pytest.fixture
-def api_pg(banco_pg, monkeypatch, storage_local):
-    dsn = banco_pg
-    with psycopg.connect(dsn) as db:
-        db.execute("""TRUNCATE app.auditoria, app.relatorio, app.upload, app.execucao_pipeline,
-            app.usuario, serving.relatorio, serving.serie, serving.resumo_card,
-            serving.indicador, serving.versao RESTART IDENTITY CASCADE""")
-    engine = create_engine(dsn.replace("postgresql://", "postgresql+psycopg://", 1))
-    monkeypatch.setattr(settings, "jwt_secret", SecretStr(token_urlsafe(48)))
-    with Session(engine) as db:
-        usuario = Usuario(
-            nome="Gestor de teste",
-            email="gestor@example.org",
-            senha_hash="hash-nao-utilizado-neste-teste",
-            papel="editor",
-            ativo=True,
-        )
-        db.add(usuario)
-        db.commit()
-        headers = {"Authorization": "Bearer " + emitir_token(usuario).access_token}
-
-    def get_test_db():
-        with Session(engine) as db:
-            yield db
-
-    app.dependency_overrides[get_db] = get_test_db
-    try:
-        with TestClient(app) as client:
-            yield client, dsn, headers, storage_local
-    finally:
-        app.dependency_overrides.clear()
-        engine.dispose()
 
 
 def test_upload_parcial_com_nulo_persiste_motivos_em_jsonb(api_pg):

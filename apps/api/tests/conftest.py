@@ -1,16 +1,95 @@
-"""PDFs gerados em memória e Storage HTTP isolado para os testes de relatórios e uploads."""
+"""PostgreSQL descartável, PDFs em memória e Storage HTTP isolado para os testes."""
 
 import json
+import os
+import subprocess
+import sys
 import threading
 from io import BytesIO
+from pathlib import Path
+from secrets import token_urlsafe
 from types import SimpleNamespace
 from urllib.parse import quote, unquote, urlsplit
 
+import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pydantic import SecretStr
 from pypdf import PdfWriter
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 from config import settings
+from database import get_db
+from main import app
+from models.usuario import Usuario
+from services.auth import emitir_token
+
+
+@pytest.fixture(scope="session")
+def banco_pg():
+    dsn = os.environ.get("TEST_DATABASE_URL")
+    if not dsn:
+        pytest.skip("Requer o Postgres descartável de scripts/relatorios/compose.yml")
+    url = urlsplit(dsn)
+    if (
+        url.scheme != "postgresql"
+        or url.hostname not in ("127.0.0.1", "localhost")
+        or url.port != 15435
+        or url.path != "/c317_relatorios_test"
+    ):
+        pytest.fail("TEST_DATABASE_URL deve apontar somente ao banco local descartável de relatórios")
+    resultado = subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=Path(__file__).resolve().parents[1],
+        env={**os.environ, "DATABASE_URL": dsn, "JWT_SECRET": ""},
+        capture_output=True,
+        text=True,
+    )
+    assert resultado.returncode == 0, resultado.stderr
+    return dsn
+
+
+@pytest.fixture
+def engine_pg(banco_pg):
+    # Só é alcançado depois da validação do destino e da aplicação das migrações.
+    with psycopg.connect(banco_pg) as db:
+        db.execute("""TRUNCATE app.auditoria, app.relatorio, app.upload, app.execucao_pipeline,
+            app.usuario, serving.relatorio, serving.serie, serving.resumo_card,
+            serving.indicador, serving.versao RESTART IDENTITY CASCADE""")
+    engine = create_engine(banco_pg.replace("postgresql://", "postgresql+psycopg://", 1))
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
+@pytest.fixture
+def api_pg(banco_pg, engine_pg, monkeypatch, storage_local):
+    monkeypatch.setattr(settings, "jwt_secret", SecretStr(token_urlsafe(48)))
+    with Session(engine_pg) as db:
+        usuario = Usuario(
+            nome="Gestor de teste",
+            email="gestor@example.org",
+            senha_hash="hash-nao-utilizado-neste-teste",
+            papel="editor",
+            ativo=True,
+        )
+        db.add(usuario)
+        db.commit()
+        headers = {"Authorization": "Bearer " + emitir_token(usuario).access_token}
+
+    def get_test_db():
+        with Session(engine_pg) as db:
+            yield db
+
+    app.dependency_overrides[get_db] = get_test_db
+    try:
+        with TestClient(app) as client:
+            yield client, banco_pg, headers, storage_local
+    finally:
+        app.dependency_overrides.clear()
 
 
 @pytest.fixture(scope="session")
