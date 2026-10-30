@@ -32,8 +32,8 @@ BEGIN
 END
 $$;
 
-ALTER ROLE api_app WITH PASSWORD :'senha_api';
-ALTER ROLE publisher WITH PASSWORD :'senha_publisher';
+ALTER ROLE api_app WITH PASSWORD :'06ca62e5dff7b0250d631ca0465bd384daa90d857959c620';
+ALTER ROLE publisher WITH PASSWORD :'4256e53a4fc3622dd3ef882c09208b308a34384339b85aaa';
 
 ALTER ROLE api_app NOBYPASSRLS;
 ALTER ROLE publisher NOBYPASSRLS;
@@ -68,6 +68,7 @@ GRANT SELECT, UPDATE              ON app.upload           TO publisher;
 GRANT SELECT, INSERT, UPDATE      ON app.execucao_pipeline TO publisher;
 GRANT SELECT, INSERT              ON app.auditoria        TO publisher;
 GRANT SELECT                      ON app.usuario          TO publisher;
+GRANT SELECT                      ON app.relatorio        TO publisher;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app     TO publisher;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA serving TO publisher;

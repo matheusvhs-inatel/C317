@@ -30,6 +30,7 @@ PUBLISHER_ESPERADO = {
     "app.execucao_pipeline": {"SELECT", "INSERT", "UPDATE"},
     "app.auditoria": {"SELECT", "INSERT"},
     "app.usuario": {"SELECT"},
+    "app.relatorio": {"SELECT"},
 }
 
 
