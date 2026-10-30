@@ -50,9 +50,12 @@ docker compose -f scripts/relatorios/compose.yml down --volumes
 ```
 
 A fixture aceita somente `postgresql://` com host `127.0.0.1` ou `localhost`, porta
-`15435` e banco `c317_relatorios_test`, antes de aplicar migrações ou limpar tabelas.
-Esse banco é exclusivo dos testes; os dados nele são apagados entre os casos.
-As credenciais acima são fictícias e exclusivas desse container.
+`15435` e banco de conexão `c317_relatorios_test`. Essa conexão é usada somente para
+criar um banco novo, com nome aleatório `c317_api_test_<uuid>`, exclusivo da sessão.
+As migrações e a limpeza entre casos ocorrem nesse banco novo, removido ao fim da
+suíte mesmo em caso de falha. Nenhuma tabela do banco informado na URL é alterada.
+O usuário de teste precisa de `CREATEDB`, já disponível nos containers descritos
+aqui. As credenciais acima são fictícias e exclusivas desse container.
 
 ## CI e cobertura
 

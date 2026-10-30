@@ -10,9 +10,11 @@ from pathlib import Path
 from secrets import token_urlsafe
 from types import SimpleNamespace
 from urllib.parse import quote, unquote, urlsplit
+from uuid import uuid4
 
 import psycopg
 import pytest
+from psycopg import sql
 from fastapi.testclient import TestClient
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pydantic import SecretStr
@@ -40,20 +42,29 @@ def banco_pg():
         or url.path != "/c317_relatorios_test"
     ):
         pytest.fail("TEST_DATABASE_URL deve apontar somente ao banco local descartável de relatórios")
-    resultado = subprocess.run(
-        [sys.executable, "-m", "alembic", "upgrade", "head"],
-        cwd=Path(__file__).resolve().parents[1],
-        env={**os.environ, "DATABASE_URL": dsn, "JWT_SECRET": ""},
-        capture_output=True,
-        text=True,
-    )
-    assert resultado.returncode == 0, resultado.stderr
-    return dsn
+    # O banco da URL só fornece a conexão administrativa. Nunca recebe migrações
+    # ou TRUNCATE: todos os dados ficam em outro banco criado por esta sessão.
+    database_name = "c317_api_test_" + uuid4().hex
+    test_dsn = url._replace(path="/" + database_name).geturl()
+    with psycopg.connect(dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {} TEMPLATE template0").format(sql.Identifier(database_name)))
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "alembic", "upgrade", "head"],
+                cwd=Path(__file__).resolve().parents[1],
+                env={**os.environ, "DATABASE_URL": test_dsn, "JWT_SECRET": ""},
+                capture_output=True,
+                text=True,
+            )
+            assert result.returncode == 0, result.stderr
+            yield test_dsn
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database_name)))
 
 
 @pytest.fixture
 def engine_pg(banco_pg):
-    # Só é alcançado depois da validação do destino e da aplicação das migrações.
+    # Só limpa o banco novo criado por esta sessão, depois de aplicar as migrações.
     with psycopg.connect(banco_pg) as db:
         db.execute("""TRUNCATE app.auditoria, app.relatorio, app.upload, app.execucao_pipeline,
             app.usuario, serving.relatorio, serving.serie, serving.resumo_card,

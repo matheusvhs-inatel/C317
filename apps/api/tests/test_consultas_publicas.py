@@ -169,7 +169,7 @@ def test_intervalo_invalido(api):
 
 
 @pytest.mark.parametrize(
-    ("filtros", "esperado"),
+    ("filters", "expected"),
     [
         ({"de": "2026-07-01"}, [("2026-07-01", "hospedagem"), ("2026-07-01", "total")]),
         ({"ate": "2026-06-01"}, [("2026-06-01", "total")]),
@@ -179,11 +179,11 @@ def test_intervalo_invalido(api):
         ({"setor": "total' OR 1=1 --"}, []),
     ],
 )
-def test_filtros_independentes_e_valores_sem_correspondencia(api, filtros, esperado):
+def test_independent_filters_and_unmatched_values(api, filters, expected):
     client, _ = api
-    resposta = client.get("/api/v1/series", params={"indicador": "leitos", **filtros})
-    assert resposta.status_code == 200
-    assert [(p["periodo"], p["setor"]) for p in resposta.json()] == esperado
+    response = client.get("/api/v1/series", params={"indicador": "leitos", **filters})
+    assert response.status_code == 200
+    assert [(p["periodo"], p["setor"]) for p in response.json()] == expected
 
 
 def test_versao_mais_recente_e_ausencia_de_publicacao(api):
