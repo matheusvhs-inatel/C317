@@ -1,6 +1,7 @@
 name: Migrar banco
 
-# Aplica as migrações Alembic (apps/api/migrations) no Postgres do time, usando o DATABASE_URL
+# Aplica as migrações Alembic (apps/api/migrations) no Postgres do time, usando o DATABASE_URL_ADMIN
+# (credencial administrativa — publisher não tem grant para criar objetos; ver #109)
 # dos secrets — ninguém precisa do .env para isso, e cada aplicação fica registrada no Actions.
 # Só roda à mão. "verificar" mostra a versão atual sem alterar nada; "aplicar" roda o upgrade.
 #
@@ -35,7 +36,7 @@ jobs:
       run:
         working-directory: apps/api
     env:
-      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL_ADMIN }}
     steps:
       - uses: actions/checkout@v4
 

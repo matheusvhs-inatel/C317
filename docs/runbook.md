@@ -213,3 +213,9 @@ psql "$DATABASE_URL_ADMIN" -v senha_api='<gerada>' -v senha_publisher='<gerada>'
 Após trocar as URLs, reexecutar `scripts/auditar_seguranca.py` com as duas credenciais
 efetivas e conferir `bypass_rls=false` e grants reduzidos. Migrações que criem tabelas
 exigem novo GRANT (ver cabeçalho do script).
+
+### Secrets de banco no Actions
+
+- `DATABASE_URL` → `publisher` (pipeline de dados e verificação de publicação).
+- `DATABASE_URL_ADMIN` → `postgres` (somente o workflow Migrar banco — `alembic
+  upgrade` precisa de CREATE; o publisher não pode migrar por desenho).
