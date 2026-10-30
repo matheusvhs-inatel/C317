@@ -8,7 +8,6 @@ import { useAuth } from "@/lib/AuthContext";
 const ROTULO_PAPEL = { admin: "administrador", editor: "editor" } as const;
 
 const SECOES = [
-  { titulo: "Uploads e publicação", texto: "Envie planilhas, acompanhe a validação e publique os dados.", Icone: FileUp },
   { titulo: "Execuções do pipeline", texto: "Acompanhe o processamento dos dados e as linhas rejeitadas.", Icone: Workflow },
 ];
 
@@ -31,6 +30,16 @@ export default function PainelInicialPage() {
         description={`Você está conectado como ${ROTULO_PAPEL[usuario.papel] ?? usuario.papel}. Sua sessão é válida até as ${validaAte}.`}
       />
       <ul aria-label="Seções do painel" className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+        <li>
+          <Link href="/admin/uploads" className="block h-full rounded-xl border border-outline-variant bg-white p-5 transition-colors hover:border-primary hover:bg-surface-low">
+            <div className="flex items-start gap-3"><FileUp aria-hidden className="mt-0.5 size-6 shrink-0 text-secondary" />
+              <div className="space-y-1"><h2 className="text-lg font-semibold">Planilhas e publicação</h2>
+                <p className="text-sm text-on-surface-variant">Envie planilhas, confira as linhas rejeitadas e solicite a publicação dos indicadores.</p>
+                <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-primary">Abrir</p>
+              </div>
+            </div>
+          </Link>
+        </li>
         <li>
           <Link
             href="/admin/relatorios"

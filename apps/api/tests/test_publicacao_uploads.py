@@ -200,6 +200,34 @@ def test_admin_tambem_solicita_publicacao(api, disparo):
     assert disparo["chamadas"] == [upload_id]
 
 
+@pytest.mark.parametrize("status", ["enfileirado", "executando", "sucesso", "falha"])
+def test_listagem_reflete_execucao_ativa_apos_reabrir_painel(api, status):
+    client, engine = api
+    upload_id = criar_upload(engine)
+    outro_id = criar_upload(engine)
+    with Session(engine) as db:
+        db.add(ExecucaoPipeline(upload_id=upload_id, status=status))
+        db.add(ExecucaoPipeline(upload_id=None, status="executando"))
+        db.commit()
+    resposta = client.get(
+        "/api/v1/admin/uploads", headers={"Authorization": token_do(engine, 2)}
+    )
+    assert resposta.status_code == 200
+    uploads = {u["id"]: u for u in resposta.json()}
+    assert uploads[upload_id]["execucao_ativa"] is (status in uploads_service.STATUS_ATIVOS)
+    assert uploads[outro_id]["execucao_ativa"] is False
+
+
+def test_conflito_de_publicacao_pode_ser_reconciliado_pela_listagem(api, disparo):
+    client, engine = api
+    upload_id = criar_upload(engine)
+    headers = {"Authorization": token_do(engine, 2)}
+    assert publicar(client, upload_id, headers).status_code == 202
+    assert publicar(client, upload_id, headers).status_code == 409
+    assert client.get("/api/v1/admin/uploads", headers=headers).json()[0]["execucao_ativa"] is True
+    assert disparo["chamadas"] == [upload_id]
+
+
 def test_sem_sessao_ou_sessao_ruim_nem_consulta(api, disparo):
     client, engine = api
     upload_id = criar_upload(engine)

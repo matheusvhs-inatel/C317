@@ -14,12 +14,18 @@ from models.execucao_pipeline import ExecucaoPipeline
 from models.relatorio import Auditoria
 from models.upload import Upload
 from models.usuario import Usuario
-from schemas.upload import PublicacaoEnfileirada, Rejeicao, UploadRecebido
+from schemas.upload import (
+    PublicacaoEnfileirada,
+    Rejeicao,
+    UploadRecebido,
+    UploadResumo,
+    ValidacaoUpload,
+)
 from services import github_actions, planilhas, storage
 
 logger = logging.getLogger(__name__)
 
-# Limite de motivos devolvidos no envio; o total de linhas recusadas vem em linhas_rejeitadas.
+# Limite de motivos persistidos e devolvidos; o total vem em linhas_rejeitadas.
 MAX_REJEICOES = 200
 
 
@@ -30,13 +36,24 @@ def ler_planilha(arquivo: UploadFile) -> bytes:
     return conteudo
 
 
-def listar(db: Session) -> list[Upload]:
+def listar(db: Session) -> list[UploadResumo]:
     try:
-        return list(
-            db.scalars(
-                select(Upload).order_by(Upload.enviado_em.desc(), Upload.id.desc()).limit(200)
+        ativa = (
+            select(ExecucaoPipeline.id)
+            .where(
+                ExecucaoPipeline.upload_id == Upload.id,
+                ExecucaoPipeline.status.in_(STATUS_ATIVOS),
             )
+            .exists()
         )
+        return [
+            UploadResumo.model_validate(upload).model_copy(update={"execucao_ativa": pendente})
+            for upload, pendente in db.execute(
+                select(Upload, ativa)
+                .order_by(Upload.enviado_em.desc(), Upload.id.desc())
+                .limit(200)
+            )
+        ]
     except SQLAlchemyError:
         raise HTTPException(503, "Não foi possível consultar os uploads") from None
 
@@ -46,6 +63,30 @@ def _compensar_storage(caminho: str) -> None:
         storage.remover_objeto(caminho)
     except storage.StorageError:
         logger.error("Planilha órfã na landing pendente de conciliação: %s", caminho)
+
+
+def validacao(db: Session, upload_id: int) -> ValidacaoUpload:
+    try:
+        upload = db.get(Upload, upload_id)
+        if upload is None:
+            raise HTTPException(404, "Upload não encontrado")
+        detalhe = db.scalar(
+            select(Auditoria.detalhe)
+            .where(
+                Auditoria.entidade == "upload",
+                Auditoria.entidade_id == str(upload_id),
+                Auditoria.acao == "recebeu",
+            )
+            .order_by(Auditoria.id)
+            .limit(1)
+        )
+        return ValidacaoUpload(
+            upload_id=upload.id,
+            linhas_rejeitadas=upload.linhas_rejeitadas,
+            rejeicoes=[] if upload.linhas_rejeitadas == 0 else (detalhe or {}).get("rejeicoes"),
+        )
+    except SQLAlchemyError:
+        raise HTTPException(503, "Não foi possível consultar a validação do upload") from None
 
 
 def receber(
@@ -107,6 +148,10 @@ def receber(
         raise HTTPException(502, "Não foi possível armazenar a planilha") from None
 
     upload.status = "em_revisao"
+    rejeicoes = [
+        Rejeicao(linha=linha, motivo=motivo.replace("\x00", r"\u0000"))
+        for linha, motivo in resultado.rejeicoes[:MAX_REJEICOES]
+    ]
     try:
         db.add(
             Auditoria(
@@ -121,6 +166,7 @@ def receber(
                     "bytes": len(conteudo),
                     "linhas_aceitas": resultado.linhas_aceitas,
                     "linhas_rejeitadas": len(resultado.rejeicoes),
+                    "rejeicoes": [rejeicao.model_dump() for rejeicao in rejeicoes],
                 },
             )
         )
@@ -139,10 +185,7 @@ def receber(
         linhas_aceitas=upload.linhas_aceitas,
         linhas_rejeitadas=upload.linhas_rejeitadas,
         enviado_em=upload.enviado_em,
-        rejeicoes=[
-            Rejeicao(linha=linha, motivo=motivo)
-            for linha, motivo in resultado.rejeicoes[:MAX_REJEICOES]
-        ],
+        rejeicoes=rejeicoes,
     )
     try:
         db.commit()

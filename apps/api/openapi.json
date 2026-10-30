@@ -773,6 +773,96 @@
         ]
       }
     },
+    "/api/v1/admin/uploads/{upload_id}/validacao": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Validacao",
+        "description": "Consulta até 200 rejeições salvas no recebimento; null para envios sem detalhes.",
+        "operationId": "validacao_api_v1_admin_uploads__upload_id__validacao_get",
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "exclusiveMinimum": 0,
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidacaoUpload"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upload não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/uploads/{upload_id}/publicar": {
       "post": {
         "tags": [
@@ -1759,6 +1849,11 @@
             "format": "date-time",
             "title": "Enviado Em"
           },
+          "execucao_ativa": {
+            "type": "boolean",
+            "title": "Execucao Ativa",
+            "default": false
+          },
           "rejeicoes": {
             "items": {
               "$ref": "#/components/schemas/Rejeicao"
@@ -1823,6 +1918,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Enviado Em"
+          },
+          "execucao_ativa": {
+            "type": "boolean",
+            "title": "Execucao Ativa",
+            "default": false
           }
         },
         "type": "object",
@@ -1869,6 +1969,40 @@
           "papel"
         ],
         "title": "UsuarioPublico"
+      },
+      "ValidacaoUpload": {
+        "properties": {
+          "upload_id": {
+            "type": "integer",
+            "title": "Upload Id"
+          },
+          "linhas_rejeitadas": {
+            "type": "integer",
+            "title": "Linhas Rejeitadas"
+          },
+          "rejeicoes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Rejeicao"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejeicoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "upload_id",
+          "linhas_rejeitadas",
+          "rejeicoes"
+        ],
+        "title": "ValidacaoUpload",
+        "description": "Amostra persistida da validação; null indica um envio antigo sem detalhes."
       },
       "ValidationError": {
         "properties": {

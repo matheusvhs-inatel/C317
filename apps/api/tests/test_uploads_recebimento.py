@@ -21,6 +21,7 @@ from sqlalchemy.pool import StaticPool
 from config import settings
 from database import get_db
 from main import app
+from models.execucao_pipeline import ExecucaoPipeline
 from models.relatorio import Auditoria
 from models.upload import Upload
 from models.usuario import Usuario
@@ -47,7 +48,7 @@ def api_uploads(monkeypatch, storage_local):
     )
     with engine.begin() as db:
         db.exec_driver_sql("ATTACH DATABASE ':memory:' AS app")
-    for modelo in (Usuario, Upload, Auditoria):
+    for modelo in (Usuario, Upload, Auditoria, ExecucaoPipeline):
         modelo.__table__.create(engine)
     headers = {}
     with Session(engine) as db:
@@ -121,6 +122,88 @@ def test_csv_valido_vai_para_a_landing_com_rejeicoes_e_auditoria(api_uploads, pa
         assert auditoria.usuario_id == upload.usuario_id
         assert auditoria.detalhe["sha256"] == upload.hash_sha256
         assert auditoria.detalhe["linhas_rejeitadas"] == 2
+        assert auditoria.detalhe["rejeicoes"] == corpo["rejeicoes"]
+
+
+def test_motivos_com_nulos_sao_escapados_antes_da_auditoria(api_uploads):
+    client, engine, headers, storage = api_uploads
+    resposta = enviar(
+        client, headers["editor"], "periodo;visitantes\n2026-01;10\n2026-02;erro\x00\n",
+        "fluxo", "fluxo.csv",
+    )
+    assert resposta.status_code == 201
+    corpo = resposta.json()
+    assert (corpo["linhas_aceitas"], corpo["linhas_rejeitadas"]) == (1, 1)
+    assert corpo["rejeicoes"] == [{"linha": 3, "motivo": r'visitantes inválido: "erro\u0000"'}]
+    with Session(engine) as db:
+        auditoria = db.scalar(select(Auditoria))
+        assert auditoria.detalhe["rejeicoes"] == corpo["rejeicoes"]
+    detalhe = client.get(
+        f"/api/v1/admin/uploads/{corpo['id']}/validacao", headers=headers["editor"]
+    ).json()
+    assert detalhe["rejeicoes"] == corpo["rejeicoes"]
+    assert b"erro\x00" in next(iter(storage.objetos.values()))
+
+
+def test_validacao_de_cada_upload_persiste_apos_novo_envio(api_uploads):
+    client, _, headers, _ = api_uploads
+    primeiro = enviar(client, headers["admin"], HOSPEDAGEM).json()
+    segundo = enviar(
+        client, headers["editor"], "periodo;visitantes\n2026-01;10\n2026-02;erro\n",
+        "fluxo", "fluxo.csv",
+    ).json()
+    for upload in (primeiro, segundo):
+        resposta = client.get(
+            f"/api/v1/admin/uploads/{upload['id']}/validacao", headers=headers["editor"]
+        )
+        assert resposta.status_code == 200
+        assert resposta.headers["Cache-Control"] == "no-store"
+        assert resposta.json() == {
+            "upload_id": upload["id"],
+            "linhas_rejeitadas": upload["linhas_rejeitadas"],
+            "rejeicoes": upload["rejeicoes"],
+        }
+
+
+def test_validacao_limita_amostra_persistida_a_200_motivos(api_uploads):
+    client, _, headers, _ = api_uploads
+    upload = enviar(
+        client, headers["admin"],
+        "periodo;visitantes\n2026-01;10\n" + "2026-02;erro\n" * 205,
+        "fluxo", "fluxo.csv",
+    ).json()
+    assert upload["linhas_rejeitadas"] == 205
+    detalhes = client.get(
+        f"/api/v1/admin/uploads/{upload['id']}/validacao", headers=headers["admin"]
+    ).json()
+    assert detalhes["linhas_rejeitadas"] == 205
+    assert len(detalhes["rejeicoes"]) == 200
+    assert detalhes["rejeicoes"] == upload["rejeicoes"]
+
+
+@pytest.mark.parametrize("rejeitadas", [0, 2])
+def test_validacao_antiga_distingue_ausencia_de_motivos_de_nenhuma_rejeicao(api_uploads, rejeitadas):
+    client, engine, headers, _ = api_uploads
+    upload = enviar(client, headers["admin"], HOSPEDAGEM).json()
+    with Session(engine) as db:
+        db.get(Upload, upload["id"]).linhas_rejeitadas = rejeitadas
+        registro = db.scalar(select(Auditoria))
+        registro.detalhe = {k: v for k, v in registro.detalhe.items() if k != "rejeicoes"}
+        db.commit()
+    resposta = client.get(
+        f"/api/v1/admin/uploads/{upload['id']}/validacao", headers=headers["admin"]
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["rejeicoes"] == ([] if rejeitadas == 0 else None)
+
+
+def test_validacao_exige_sessao_editor_e_upload_existente(api_uploads):
+    client, _, headers, _ = api_uploads
+    rota = "/api/v1/admin/uploads/1/validacao"
+    assert client.get(rota).status_code == 401
+    assert client.get(rota, headers=headers["leitor"]).status_code == 403
+    assert client.get(rota, headers=headers["editor"]).status_code == 404
+    assert client.get("/api/v1/admin/uploads/0/validacao", headers=headers["editor"]).status_code == 422
 
 
 def test_csv_do_excel_em_windows_1252_e_virgula_e_normalizado(api_uploads):
@@ -444,7 +527,7 @@ def test_listagem_do_mais_recente_ao_mais_antigo_sem_rejeicoes(api_uploads):
     lista = resposta.json()
     assert [item["id"] for item in lista] == [segundo["id"], primeiro["id"]]
     assert set(lista[0]) == {
-        "id", "nome_arquivo", "tipo_dado", "status", "linhas_aceitas", "linhas_rejeitadas", "enviado_em",
+        "id", "nome_arquivo", "tipo_dado", "status", "linhas_aceitas", "linhas_rejeitadas", "enviado_em", "execucao_ativa",
     }
 
 

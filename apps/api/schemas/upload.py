@@ -28,6 +28,7 @@ class UploadResumo(BaseModel):
     linhas_aceitas: int
     linhas_rejeitadas: int
     enviado_em: datetime
+    execucao_ativa: bool = False
 
 
 class UploadRecebido(UploadResumo):
@@ -37,6 +38,14 @@ class UploadRecebido(UploadResumo):
     """
 
     rejeicoes: list[Rejeicao]
+
+
+class ValidacaoUpload(BaseModel):
+    """Amostra persistida da validação; null indica um envio antigo sem detalhes."""
+
+    upload_id: int
+    linhas_rejeitadas: int
+    rejeicoes: list[Rejeicao] | None
 
 
 class PublicacaoEnfileirada(BaseModel):

@@ -48,7 +48,7 @@ def api_auditoria(monkeypatch):
             headers[papel] = {"Authorization": "Bearer " + emitir_token(usuario).access_token}
         eventos = [
             (2, "recebeu", "relatorio", "1", {"numero": 1, "ano": 2026}),
-            (2, "recebeu", "upload", "10", {"tipo_dado": "fluxo", "linhas_aceitas": 3}),
+            (2, "recebeu", "upload", "10", {"tipo_dado": "fluxo", "linhas_aceitas": 3, "rejeicoes": [{"linha": 2, "motivo": 'visitantes inválido: "x"'}]}),
             (1, "solicitou_publicacao", "upload", "10", {"execucao_id": 5}),
             (None, "publicou", "versao", "20261001-abc", {"uploads": [10], "linhas": 3}),
             (None, "publicou", "relatorio", "1", {"versao": "20261001-abc"}),
@@ -107,6 +107,13 @@ def test_filtra_por_entidade(api_auditoria):
     pagina = client.get(URL, params={"entidade": "upload"}, headers=headers["editor"]).json()
     assert pagina["total"] == 2
     assert {e["entidade_id"] for e in pagina["itens"]} == {"10"}
+
+
+def test_nao_expoe_detalhes_de_rejeicao_na_trilha(api_auditoria):
+    client, headers = api_auditoria
+    pagina = client.get(URL, params={"entidade": "upload"}, headers=headers["editor"]).json()
+    recebimento = next(e for e in pagina["itens"] if e["acao"] == "recebeu")
+    assert recebimento["detalhe"] == {"tipo_dado": "fluxo", "linhas_aceitas": 3}
 
 
 def test_pagina_com_limite_e_deslocamento(api_auditoria):
