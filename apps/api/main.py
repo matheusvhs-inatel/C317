@@ -2,9 +2,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import settings
+from body_limits import BodyLimits
 from routers import admin, auth, dashboard, health, indicadores, meta, relatorios, series
 
 app = FastAPI(title="Observatório do Turismo de SRS")
+
+app.add_middleware(BodyLimits)
 
 app.add_middleware(
     CORSMiddleware,
@@ -12,6 +15,7 @@ app.add_middleware(
     allow_origin_regex=settings.cors_origin_regex,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 
 app.include_router(health.router)

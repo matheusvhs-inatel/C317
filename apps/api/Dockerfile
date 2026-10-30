@@ -18,6 +18,6 @@ RUN useradd --create-home --uid 1000 api
 USER api
 
 # A hospedagem informa a porta em $PORT; 8000 é o padrão para rodar o container localmente.
-# --proxy-headers: o TLS termina no proxy da hospedagem, que repassa o esquema e o IP original.
+# A aplicação valida os proxies explicitamente; não aceitar cabeçalhos de qualquer origem.
 EXPOSE 8000
-CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000} --no-proxy-headers --limit-concurrency 8"]

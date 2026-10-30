@@ -8,13 +8,14 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from database import get_db
+from body_limits import LimitedMultipartRoute
 from dependencies import exigir_editor
 from models.usuario import Usuario
 from schemas.auth import ErroAutenticacao
 from schemas.relatorio import RelatorioEntrada, RelatorioRecebido
 from services import relatorios_admin
 
-router = APIRouter()
+router = APIRouter(route_class=LimitedMultipartRoute)
 
 
 @router.post(

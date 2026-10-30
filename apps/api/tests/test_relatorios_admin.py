@@ -230,3 +230,35 @@ def test_commit_incerto_preserva_arquivo_para_conciliacao(
     assert len(storage.objetos) == 1
     with Session(engine) as db:
         assert db.scalar(select(RelatorioAdministrativo)) is None
+
+
+@pytest.mark.parametrize("excesso", ["arquivos", "campos", "campo_grande"])
+def test_multipart_tem_limites_antes_do_servico(api_relatorios, pdf_valido, excesso):
+    client, _, headers, storage = api_relatorios
+    dados = {"numero":"9", "ano":"2026", "titulo":"Relatório"}
+    arquivos = [("arquivo", ("relatorio.pdf", pdf_valido, "application/pdf"))]
+    if excesso == "arquivos":
+        arquivos.append(("outro", ("outro.pdf", pdf_valido, "application/pdf")))
+    elif excesso == "campos":
+        dados.update({f"extra{i}":"x" for i in range(9)})
+    else:
+        dados["titulo"] = "x" * 16385
+    resposta = client.post("/api/v1/admin/relatorios", headers=headers["editor"], data=dados, files=arquivos)
+    assert resposta.status_code == 400
+    assert not storage.objetos
+
+
+def test_validacao_nao_alega_sanitizar_conteudo_ativo():
+    from pypdf.generic import DictionaryObject, NameObject, TextStringObject
+    from services.relatorios_admin import ler_pdf
+    from starlette.datastructures import Headers, UploadFile
+    escritor = PdfWriter()
+    escritor.add_blank_page(width=72, height=72)
+    escritor._root_object.update({NameObject("/OpenAction"): DictionaryObject({
+        NameObject("/S"):NameObject("/JavaScript"),
+        NameObject("/JS"):TextStringObject("/* marcador de teste, sem ação */"),
+    })})
+    saida = BytesIO()
+    escritor.write(saida)
+    conteudo = saida.getvalue()
+    assert ler_pdf(UploadFile(file=BytesIO(conteudo), headers=Headers({"content-type":"application/pdf"}))) == conteudo

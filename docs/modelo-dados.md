@@ -22,6 +22,7 @@ sempre a última versão publicada e a consulta pública nunca depende do proces
 | `execucao_pipeline` | run do GitHub Actions disparado pela API | essencial |
 | `relatorio` | relatórios em PDF publicados pelo Observatório | essencial |
 | `auditoria` | trilha de quem publicou o quê e quando | essencial |
+| `login_limits` | contadores efêmeros de proteção do login, compartilhados entre instâncias (#103) | segurança |
 | `estabelecimento` | hotéis e pousadas com token de coleta | fase 2 |
 | `submissao` | dados informados pelo estabelecimento, aguardando validação | fase 2 |
 
@@ -193,3 +194,11 @@ CREATE INDEX ON app.upload (status, enviado_em DESC);
 - `serving.relatorio` é espelho de `app.relatorio`, materializado pelo publisher.
 - **LGPD:** nenhum dado pessoal de hóspede entra no modelo. Da fase 2 só chega o agregado do
   estabelecimento; o contato do responsável fica restrito ao schema `app`.
+
+## Contadores de login (#103)
+
+`app.login_limits` é estado efêmero de segurança, não dado analítico: `key` (HMAC, PK),
+`attempts` (inteiro positivo, saturado no limite+1) e `resets_at` (epoch em segundos, indexado).
+Sem FK, e-mail ou IP em claro. A janela vencida é eliminada no próximo login. A API precisa de
+SELECT/INSERT/UPDATE/DELETE nesta tabela; os privilégios efetivos de produção ficam na #104.
+Não há relação com serving nem entrada desse estado no plano analítico.

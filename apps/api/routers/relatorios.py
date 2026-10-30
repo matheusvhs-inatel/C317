@@ -30,8 +30,8 @@ def download(relatorio_id: int, db: Annotated[Session, Depends(get_db)]):
     if caminho is None:
         raise HTTPException(status_code=404, detail="Relatório não encontrado")
     try:
-        return RedirectResponse(storage.url_assinada(caminho), status_code=307)
-    except Exception:
-        # O cliente recebe só o 502; o motivo real fica no log do servidor.
-        logger.exception("Falha ao gerar o link do PDF %s", caminho)
+        return RedirectResponse(storage.url_assinada(caminho), status_code=307, headers={"Cache-Control": "no-store"})
+    except Exception as erro:
+        # Sem traceback/corpo/URL: o erro do transporte pode carregar credenciais.
+        logger.error("Falha ao gerar link do relatório %s (%s)", relatorio_id, type(erro).__name__)
         raise HTTPException(status_code=502, detail="Não foi possível gerar o link do PDF") from None
