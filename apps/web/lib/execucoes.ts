@@ -38,10 +38,11 @@ export type ValidacaoUpload = {
   rejeicoes: Rejeicao[] | null;
 };
 
-/** `limite` padrão da API é 20 e o máximo é 100. */
-export const LIMITE_INICIAL = 20;
-export const LIMITE_PASSO = 20;
-export const LIMITE_MAXIMO = 100;
+/**
+ * O `limite` da API vai de 1 a 100 e o `offset` continua o histórico além disso.
+ * Uma linha extra em cada resposta informa se há próxima página, sem impor teto ao histórico.
+ */
+export const TAMANHO_PAGINA = 20;
 
 export const ROTULO_STATUS: Record<string, string> = {
   enfileirado: "Na fila",
@@ -50,8 +51,8 @@ export const ROTULO_STATUS: Record<string, string> = {
   falha: "Falhou",
 };
 
-export function caminhoDaLista(limite: number) {
-  return `/admin/execucoes?limite=${limite}`;
+export function caminhoDaLista(offset: number) {
+  return `/admin/execucoes?limite=${TAMANHO_PAGINA + 1}&offset=${offset}`;
 }
 
 export function caminhoDaValidacao(uploadId: number) {
@@ -69,6 +70,12 @@ export function normalizarLista(resposta: unknown): ExecucaoPipeline[] {
   return (resposta as ExecucaoPipeline[])
     .filter((e) => e && typeof e.id === "number")
     .sort((a, b) => new Date(b.iniciado_em).getTime() - new Date(a.iniciado_em).getTime() || b.id - a.id);
+}
+
+/** Devolve a página pedida e se a linha extra indica mais histórico além dela. */
+export function normalizarPagina(resposta: unknown): { execucoes: ExecucaoPipeline[]; temMais: boolean } {
+  const lista = normalizarLista(resposta);
+  return { execucoes: lista.slice(0, TAMANHO_PAGINA), temMais: lista.length > TAMANHO_PAGINA };
 }
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", {

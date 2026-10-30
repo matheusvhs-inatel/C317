@@ -6,17 +6,15 @@ import { ApiError } from "@/lib/api";
 import { SessaoInvalida } from "@/lib/auth";
 import { useAuth } from "@/lib/AuthContext";
 import {
-  LIMITE_INICIAL,
-  LIMITE_MAXIMO,
-  LIMITE_PASSO,
   ROTULO_STATUS,
+  TAMANHO_PAGINA,
   caminhoDaLista,
   caminhoDaValidacao,
   emAndamento,
   formatarDataHora,
   formatarDuracao,
   linkSeguro,
-  normalizarLista,
+  normalizarPagina,
   type ExecucaoPipeline,
   type ValidacaoUpload,
 } from "@/lib/execucoes";
@@ -27,7 +25,7 @@ const INTERVALO_MS = 5000;
 
 type Estado =
   | { status: "carregando" }
-  | { status: "ok"; execucoes: ExecucaoPipeline[]; atualizadoEm: Date }
+  | { status: "ok"; execucoes: ExecucaoPipeline[]; temMais: boolean; atualizadoEm: Date }
   | { status: "indisponivel" }
   | { status: "sem_permissao" }
   | { status: "erro" };
@@ -67,11 +65,12 @@ function plural(n: number, singular: string, pluralTexto: string) {
   return `${n} ${n === 1 ? singular : pluralTexto}`;
 }
 
-/** Detalhe da falha: o resumo vem na própria execução; as linhas rejeitadas são buscadas ao abrir. */
+/** A amostra do recebimento não representa a quarentena desta execução. */
 function DetalheDaFalha({ execucao }: { execucao: ExecucaoPipeline }) {
   const { buscarAdmin } = useAuth();
   const [validacao, setValidacao] = useState<EstadoValidacao | null>(null);
   const uploadId = execucao.upload_id;
+  const link = linkSeguro(execucao.log_url);
 
   const carregar = useCallback(async () => {
     if (uploadId === null) return;
@@ -90,7 +89,7 @@ function DetalheDaFalha({ execucao }: { execucao: ExecucaoPipeline }) {
   };
 
   const rejeicoes = validacao?.status === "ok" ? validacao.validacao.rejeicoes : null;
-  const total = validacao?.status === "ok" ? validacao.validacao.linhas_rejeitadas : execucao.linhas_rejeitadas;
+  const total = validacao?.status === "ok" ? validacao.validacao.linhas_rejeitadas : 0;
 
   return (
     <details onToggle={aoAbrir} className="rounded-lg border border-error/30 bg-error-container/30">
@@ -105,45 +104,65 @@ function DetalheDaFalha({ execucao }: { execucao: ExecucaoPipeline }) {
           <p className="text-on-surface-variant">O pipeline não registrou um resumo desta falha.</p>
         )}
 
-        {uploadId === null ? (
-          <p className="text-on-surface-variant">Esta execução não tem upload de origem, então não há linhas para detalhar.</p>
-        ) : validacao === null || validacao.status === "carregando" ? (
-          <p role="status" className="text-on-surface-variant">Carregando as linhas rejeitadas…</p>
-        ) : validacao.status === "erro" ? (
-          <div role="alert" className="flex flex-wrap items-center gap-3">
-            <p className="text-on-surface">Não foi possível carregar as linhas rejeitadas.</p>
-            <button
-              type="button"
-              onClick={() => void carregar()}
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-white"
-            >
-              <RefreshCw aria-hidden className="size-4" /> Tentar novamente
-            </button>
-          </div>
-        ) : rejeicoes === null ? (
-          <p className="text-on-surface-variant">
-            Este envio é anterior ao registro do detalhe, então só o total de linhas rejeitadas está disponível.
-          </p>
-        ) : rejeicoes.length === 0 ? (
-          <p className="text-on-surface-variant">Nenhuma linha rejeitada foi registrada para este envio.</p>
+        <p className="text-on-surface-variant">
+          As contagens da execução abrangem todos os arquivos processados. As rejeições do pipeline ficam no arquivo
+          {" "}<code>quarentena.csv</code> do artefato desta execução no GitHub, quando disponível.
+          Os artefatos são mantidos por 30 dias.
+        </p>
+        {link ? (
+          <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 font-semibold text-primary">
+            Ver artefatos e logs desta execução no GitHub <ExternalLink aria-hidden className="size-4" />
+            <span className="sr-only">(abre em nova aba)</span>
+          </a>
         ) : (
-          <>
-            <ul aria-label="Linhas rejeitadas" className="max-h-64 space-y-1 overflow-auto rounded-md bg-white p-3">
-              {rejeicoes.map((r, i) => (
-                <li key={`${r.linha}-${i}`} className="flex gap-3">
-                  <span className="w-16 shrink-0 font-semibold text-on-surface-variant">Linha {r.linha}</span>
-                  <span>{r.motivo}</span>
-                </li>
-              ))}
-            </ul>
-            {total > rejeicoes.length ? (
-              <p className="text-xs text-on-surface-variant">
-                Mostrando as primeiras {rejeicoes.length} de {total} linhas rejeitadas.
-              </p>
-            ) : null}
-            <p className="text-xs text-on-surface-variant">A linha 1 da planilha é o cabeçalho.</p>
-          </>
+          <p className="text-on-surface-variant">O link desta execução no GitHub não está disponível.</p>
         )}
+
+        {uploadId !== null ? (
+          <div className="space-y-3 border-t border-error/20 pt-3">
+            <h4 className="font-semibold">Validação no recebimento do upload #{uploadId}</h4>
+            <p className="text-on-surface-variant">
+              Esta amostra se refere apenas ao recebimento do arquivo de origem, não às rejeições desta execução do pipeline.
+            </p>
+            {validacao === null || validacao.status === "carregando" ? (
+              <p role="status" className="text-on-surface-variant">Carregando a validação do recebimento…</p>
+            ) : validacao.status === "erro" ? (
+              <div role="alert" className="flex flex-wrap items-center gap-3">
+                <p className="text-on-surface">Não foi possível carregar a validação do recebimento.</p>
+                <button
+                  type="button"
+                  onClick={() => void carregar()}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 font-semibold text-white"
+                >
+                  <RefreshCw aria-hidden className="size-4" /> Tentar novamente
+                </button>
+              </div>
+            ) : rejeicoes === null ? (
+              <p className="text-on-surface-variant">
+                Este envio é anterior ao registro do detalhe, então só o total de linhas rejeitadas está disponível.
+              </p>
+            ) : rejeicoes.length === 0 ? (
+              <p className="text-on-surface-variant">Nenhuma linha rejeitada foi registrada no recebimento deste arquivo.</p>
+            ) : (
+              <>
+                <ul aria-label="Linhas rejeitadas no recebimento" className="max-h-64 space-y-1 overflow-auto rounded-md bg-white p-3">
+                  {rejeicoes.map((r, i) => (
+                    <li key={`${r.linha}-${i}`} className="flex gap-3">
+                      <span className="w-16 shrink-0 font-semibold text-on-surface-variant">Linha {r.linha}</span>
+                      <span>{r.motivo}</span>
+                    </li>
+                  ))}
+                </ul>
+                {total > rejeicoes.length ? (
+                  <p className="text-xs text-on-surface-variant">
+                    Mostrando as primeiras {rejeicoes.length} de {total} linhas rejeitadas no recebimento.
+                  </p>
+                ) : null}
+                <p className="text-xs text-on-surface-variant">A linha 1 da planilha é o cabeçalho.</p>
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
     </details>
   );
@@ -200,11 +219,10 @@ function CartaoExecucao({ execucao, agora }: { execucao: ExecucaoPipeline; agora
 export function Execucoes() {
   const { buscarAdmin } = useAuth();
   const [estado, setEstado] = useState<Estado>({ status: "carregando" });
-  const [limite, setLimite] = useState(LIMITE_INICIAL);
+  const [offset, setOffset] = useState(0);
   const [agora, setAgora] = useState(() => Date.now());
   const [atualizando, setAtualizando] = useState(false);
   const controlador = useRef<AbortController | null>(null);
-  const jaCarregou = useRef(false);
 
   const carregar = useCallback(
     async (primeira = false) => {
@@ -214,8 +232,9 @@ export function Execucoes() {
       if (primeira) setEstado({ status: "carregando" });
       setAtualizando(true);
       try {
-        const resposta = await buscarAdmin<unknown>(caminhoDaLista(limite), { signal: atual.signal });
-        setEstado({ status: "ok", execucoes: normalizarLista(resposta), atualizadoEm: new Date() });
+        const resposta = await buscarAdmin<unknown>(caminhoDaLista(offset), { signal: atual.signal });
+        if (atual.signal.aborted) return;
+        setEstado({ status: "ok", ...normalizarPagina(resposta), atualizadoEm: new Date() });
         setAgora(Date.now());
       } catch (erro) {
         if (atual.signal.aborted || erro instanceof SessaoInvalida) return; // a guarda de rota leva ao login
@@ -231,13 +250,12 @@ export function Execucoes() {
         if (!atual.signal.aborted) setAtualizando(false);
       }
     },
-    [buscarAdmin, limite],
+    [buscarAdmin, offset],
   );
 
-  // Primeira carga mostra o esqueleto; ao pedir mais itens (muda o limite), a lista atual fica na tela.
+  // Cada mudança de página recarrega a lista; um pedido novo cancela o anterior.
   useEffect(() => {
-    void carregar(!jaCarregou.current);
-    jaCarregou.current = true;
+    void carregar(true);
     return () => controlador.current?.abort();
   }, [carregar]);
 
@@ -259,8 +277,7 @@ export function Execucoes() {
     return () => window.clearInterval(id);
   }, [temAndamento]);
 
-  const podeMostrarMais = estado.status === "ok" && estado.execucoes.length >= limite && limite < LIMITE_MAXIMO;
-  const noMaximo = estado.status === "ok" && estado.execucoes.length >= LIMITE_MAXIMO;
+  const temProxima = estado.status === "ok" && estado.temMais;
 
   return (
     <section aria-label="Execuções do pipeline" className="space-y-4">
@@ -301,7 +318,11 @@ export function Execucoes() {
           Confira se a API em uso está atualizada.
         </Vazio>
       ) : estado.execucoes.length === 0 ? (
-        <Vazio>Nenhuma execução do pipeline registrada até agora. Elas aparecem aqui depois da primeira publicação.</Vazio>
+        <Vazio>
+          {offset === 0
+            ? "Nenhuma execução do pipeline registrada até agora. Elas aparecem aqui depois da primeira publicação."
+            : "Nenhuma execução nesta página. Volte à página anterior ou atualize a lista."}
+        </Vazio>
       ) : (
         <>
           <ul className="space-y-3">
@@ -309,22 +330,30 @@ export function Execucoes() {
               <CartaoExecucao key={e.id} execucao={e} agora={agora} />
             ))}
           </ul>
-          {podeMostrarMais ? (
-            <button
-              type="button"
-              onClick={() => setLimite((l) => Math.min(l + LIMITE_PASSO, LIMITE_MAXIMO))}
-              className="min-h-11 w-full rounded-lg border border-outline-variant bg-white px-4 text-sm font-semibold text-primary"
-            >
-              Mostrar mais execuções
-            </button>
-          ) : null}
-          {noMaximo ? (
-            <p className="text-center text-xs text-on-surface-variant">
-              Mostrando as {LIMITE_MAXIMO} execuções mais recentes.
-            </p>
-          ) : null}
         </>
       )}
+
+      {offset > 0 || temProxima ? (
+        <nav aria-label="Paginação das execuções" className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setOffset((anterior) => Math.max(0, anterior - TAMANHO_PAGINA))}
+            disabled={offset === 0 || atualizando}
+            className="min-h-11 rounded-lg border border-outline-variant bg-white px-4 text-sm font-semibold text-primary disabled:opacity-60"
+          >
+            Execuções mais recentes
+          </button>
+          <span className="text-sm text-on-surface-variant">Página {offset / TAMANHO_PAGINA + 1}</span>
+          <button
+            type="button"
+            onClick={() => setOffset((anterior) => anterior + TAMANHO_PAGINA)}
+            disabled={!temProxima || atualizando}
+            className="min-h-11 rounded-lg border border-outline-variant bg-white px-4 text-sm font-semibold text-primary disabled:opacity-60"
+          >
+            Execuções mais antigas
+          </button>
+        </nav>
+      ) : null}
     </section>
   );
 }
