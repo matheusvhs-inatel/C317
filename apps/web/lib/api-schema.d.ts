@@ -275,6 +275,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/execucoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Execuções mais recentes primeiro; consulta exclusiva de admin/editor (UC11).
+         */
+        get: operations["listar_api_v1_admin_execucoes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/me": {
         parameters: {
             query?: never;
@@ -385,6 +405,39 @@ export interface components {
             detalhe: {
                 [key: string]: unknown;
             };
+        };
+        /** ExecucaoPipeline */
+        ExecucaoPipeline: {
+            /** Id */
+            id: number;
+            /** Upload Id */
+            upload_id: number | null;
+            /** Run Id Gh */
+            run_id_gh: string | null;
+            /** Run Attempt */
+            run_attempt: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "enfileirado" | "executando" | "sucesso" | "falha";
+            /**
+             * Iniciado Em
+             * Format: date-time
+             */
+            iniciado_em: string;
+            /** Finalizado Em */
+            finalizado_em: string | null;
+            /** Log Url */
+            log_url: string | null;
+            /** Log Resumo */
+            log_resumo: string | null;
+            /** Linhas Aceitas */
+            linhas_aceitas: number;
+            /** Linhas Rejeitadas */
+            linhas_rejeitadas: number;
+            /** Versao Publicada */
+            versao_publicada: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1318,6 +1371,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    listar_api_v1_admin_execucoes_get: {
+        parameters: {
+            query?: {
+                status?: ("enfileirado" | "executando" | "sucesso" | "falha") | null;
+                upload_id?: number | null;
+                limite?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecucaoPipeline"][];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

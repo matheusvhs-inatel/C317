@@ -963,6 +963,133 @@
         }
       }
     },
+    "/api/v1/admin/execucoes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Listar",
+        "description": "Execuções mais recentes primeiro; consulta exclusiva de admin/editor (UC11).",
+        "operationId": "listar_api_v1_admin_execucoes_get",
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "enfileirado",
+                    "executando",
+                    "sucesso",
+                    "falha"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "upload_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 9223372036854775807,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Upload Id"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExecucaoPipeline"
+                  },
+                  "title": "Response Listar Api V1 Admin Execucoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/me": {
       "get": {
         "tags": [
@@ -1199,6 +1326,124 @@
         ],
         "title": "EventoAuditoria",
         "description": "Um registro de app.auditoria. `autor` nulo indica o pipeline (publicação automática)."
+      },
+      "ExecucaoPipeline": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          },
+          "run_id_gh": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id Gh"
+          },
+          "run_attempt": {
+            "type": "integer",
+            "title": "Run Attempt"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "enfileirado",
+              "executando",
+              "sucesso",
+              "falha"
+            ],
+            "title": "Status"
+          },
+          "iniciado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Iniciado Em"
+          },
+          "finalizado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalizado Em"
+          },
+          "log_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Url"
+          },
+          "log_resumo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Resumo"
+          },
+          "linhas_aceitas": {
+            "type": "integer",
+            "title": "Linhas Aceitas"
+          },
+          "linhas_rejeitadas": {
+            "type": "integer",
+            "title": "Linhas Rejeitadas"
+          },
+          "versao_publicada": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Publicada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "upload_id",
+          "run_id_gh",
+          "run_attempt",
+          "status",
+          "iniciado_em",
+          "finalizado_em",
+          "log_url",
+          "log_resumo",
+          "linhas_aceitas",
+          "linhas_rejeitadas",
+          "versao_publicada"
+        ],
+        "title": "ExecucaoPipeline"
       },
       "HTTPValidationError": {
         "properties": {
