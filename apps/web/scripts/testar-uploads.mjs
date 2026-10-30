@@ -60,8 +60,18 @@ try {
   await page.getByRole("cell",{name:/visitantes inválido/}).waitFor();
   await page.getByLabel("Tipo de dado").selectOption("fluxo");
   await page.getByLabel("Planilha CSV ou XLSX").setInputFiles({name:"outro-fluxo.csv",mimeType:"text/csv",buffer:Buffer.from("periodo;visitantes\n2026-03;25\n2026-04;-1\n")});
+  let falhouListagem=false;
+  const falharListagem=async route=>{
+    if(route.request().method()==="GET"&&!falhouListagem){falhouListagem=true;await route.fulfill({status:503,json:{detail:"Falha simulada"}});}
+    else await route.fallback();
+  };
+  await page.route(API+"/api/v1/admin/uploads",falharListagem);
   await page.getByRole("button",{name:"Enviar para validação"}).click();
+  await page.getByRole("alert").filter({hasText:/Não foi possível carregar os uploads/}).waitFor();
   await page.getByRole("heading",{name:"outro-fluxo.csv",exact:true}).waitFor();
+  await page.getByRole("cell",{name:'visitantes inválido: "-1"',exact:true}).waitFor();
+  assert(falhouListagem);
+  await page.unroute(API+"/api/v1/admin/uploads",falharListagem);
   await page.getByRole("button",{name:"Ver validação de fluxo-e2e.csv",exact:true}).click();
   await page.getByRole("cell",{name:'visitantes inválido: "invalido"',exact:true}).waitFor();
   await page.getByRole("button",{name:"Publicar fluxo-e2e.csv"}).click();

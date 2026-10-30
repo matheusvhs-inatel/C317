@@ -42,6 +42,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
     setEnviando(true); setErro(""); setAviso(""); setConfirmar(null);
     try {
       const recebido = await api.enviar(tipo, arquivo);
+      setLista((uploads) => [recebido, ...uploads.filter((u) => u.id !== recebido.id)].slice(0, 200));
       setValidacoes((dados) => ({ ...dados, [recebido.id]: { upload_id: recebido.id, linhas_rejeitadas: recebido.linhas_rejeitadas, rejeicoes: recebido.rejeicoes } }));
       setDetalhando(recebido.id);
       setAviso(`Arquivo recebido: ${recebido.linhas_aceitas} linhas aceitas e ${recebido.linhas_rejeitadas} rejeitadas. Confira a validação antes de publicar.`);
