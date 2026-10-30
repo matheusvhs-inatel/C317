@@ -78,3 +78,12 @@ passaram, assim como Ruff, OpenAPI, tipos e build. O E2E de sessão verificou se
 E2E de relatórios atualizado passou em 18 verificações. Os quatro jobs técnicos do CI passaram.
 O preview Vercel está bloqueado porque o autor dos commits não tem acesso à equipe do projeto;
 essa dependência operacional está na #104 e não é erro do build local.
+
+### Credenciais separadas (#109)
+
+A auditoria da #104 confirmou a lacuna já registrada acima: API e publisher usavam a
+mesma credencial `postgres`, com bypass de RLS e DML total nos dois schemas.
+`scripts/privilegios.sql` cria `api_app` e `publisher` com grants mínimos e
+`NOBYPASSRLS`; `apps/api/tests/test_privilegios.py` prova os grants no banco
+descartável do CI. A ativação em produção é passo do operador (runbook): executar o
+script, atualizar `DATABASE_URL` do Render e do secret do Actions e re-auditar.

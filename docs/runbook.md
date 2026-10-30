@@ -192,3 +192,24 @@ Coordenar as verificações de grants/RLS, Storage privado, TLS, branch/CI, logs
 com o operador conforme #104 (prazo 30/10/2026). O relatório somente leitura
 `scripts/auditar_seguranca.py` deve receber API_DATABASE_URL e PUBLISHER_DATABASE_URL em ambiente
 seguro, sem imprimir essas variáveis. Nenhuma evidência de produção foi assumida nesta entrega.
+
+## Credenciais de banco separadas (privilégio mínimo)
+
+A API e o publisher usam credenciais distintas criadas por `scripts/privilegios.sql`
+(issue #109). O operador executa uma vez por ambiente, com a credencial administrativa:
+
+```bash
+psql "$DATABASE_URL_ADMIN" -v senha_api='<gerada>' -v senha_publisher='<gerada>' \
+  -f scripts/privilegios.sql
+```
+
+- `api_app` — `DATABASE_URL` da API no Render: lê `serving.*` e `app.usuario`;
+  escreve upload, relatorio, auditoria, execucao_pipeline e login_limits.
+- `publisher` — `DATABASE_URL` do secret do Actions: escreve `serving.*` e registra
+  acompanhamento (upload, execucao_pipeline, auditoria).
+- A credencial administrativa (`postgres`) fica restrita a migrações e ao script
+  `criar_usuario.py`; não é configurada em nenhum serviço.
+
+Após trocar as URLs, reexecutar `scripts/auditar_seguranca.py` com as duas credenciais
+efetivas e conferir `bypass_rls=false` e grants reduzidos. Migrações que criem tabelas
+exigem novo GRANT (ver cabeçalho do script).
