@@ -28,6 +28,7 @@ class UploadResumo(BaseModel):
     linhas_aceitas: int
     linhas_rejeitadas: int
     enviado_em: datetime
+    execucao_ativa: bool = False
 
 
 class UploadRecebido(UploadResumo):

@@ -14,7 +14,7 @@ from models.execucao_pipeline import ExecucaoPipeline
 from models.relatorio import Auditoria
 from models.upload import Upload
 from models.usuario import Usuario
-from schemas.upload import PublicacaoEnfileirada, Rejeicao, UploadRecebido
+from schemas.upload import PublicacaoEnfileirada, Rejeicao, UploadRecebido, UploadResumo
 from services import github_actions, planilhas, storage
 
 logger = logging.getLogger(__name__)
@@ -30,13 +30,24 @@ def ler_planilha(arquivo: UploadFile) -> bytes:
     return conteudo
 
 
-def listar(db: Session) -> list[Upload]:
+def listar(db: Session) -> list[UploadResumo]:
     try:
-        return list(
-            db.scalars(
-                select(Upload).order_by(Upload.enviado_em.desc(), Upload.id.desc()).limit(200)
+        ativa = (
+            select(ExecucaoPipeline.id)
+            .where(
+                ExecucaoPipeline.upload_id == Upload.id,
+                ExecucaoPipeline.status.in_(STATUS_ATIVOS),
             )
+            .exists()
         )
+        return [
+            UploadResumo.model_validate(upload).model_copy(update={"execucao_ativa": pendente})
+            for upload, pendente in db.execute(
+                select(Upload, ativa)
+                .order_by(Upload.enviado_em.desc(), Upload.id.desc())
+                .limit(200)
+            )
+        ]
     except SQLAlchemyError:
         raise HTTPException(503, "Não foi possível consultar os uploads") from None
 

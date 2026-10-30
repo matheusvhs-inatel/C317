@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ApiError } from "@/lib/api";
 import type { TipoDado, Upload, UploadRecebido, UploadsApi } from "@/lib/admin/uploads";
 
 const TIPOS: Record<TipoDado, string> = { hospedagem: "Hospedagem", emprego: "Emprego", empresas: "Empresas", fluxo: "Fluxo de visitantes" };
@@ -16,7 +17,6 @@ export function Uploads({ api }: { api: UploadsApi }) {
   const [enviando, setEnviando] = useState(false);
   const [publicando, setPublicando] = useState<number | null>(null);
   const [confirmar, setConfirmar] = useState<number | null>(null);
-  const [enfileirados, setEnfileirados] = useState<number[]>([]);
   const [resultado, setResultado] = useState<UploadRecebido | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -49,14 +49,17 @@ export function Uploads({ api }: { api: UploadsApi }) {
   }
 
   async function publicar(id: number) {
-    if (ocupado || enfileirados.includes(id)) return;
+    if (ocupado || lista.some((u) => u.id === id && u.execucao_ativa)) return;
     setPublicando(id); setErro(""); setAviso("");
     try {
       const resposta = await api.publicar(id);
-      setEnfileirados((ids) => [...ids, id]); setConfirmar(null);
+      setLista((uploads) => uploads.map((u) => u.id === id ? { ...u, execucao_ativa: true } : u)); setConfirmar(null);
       setAviso(`${resposta.mensagem} O portal só muda após o pipeline concluir com sucesso.`);
       await carregar();
-    } catch (e) { setErro(e instanceof Error ? e.message : "Não foi possível solicitar a publicação. Tente novamente."); }
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível solicitar a publicação. Tente novamente.");
+      if (e instanceof ApiError && e.status === 409) { setConfirmar(null); await carregar(); }
+    }
     finally { setPublicando(null); }
   }
 
@@ -101,7 +104,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
           <ul className="mt-3 space-y-3">{lista.map((u) => <li key={u.id} className="rounded-xl border border-outline-variant bg-white p-4">
             <h3 className="break-all font-semibold">{u.nome_arquivo}</h3>
             <p className="mt-1 text-sm">{TIPOS[u.tipo_dado]} · {STATUS[u.status]} · {u.linhas_aceitas} aceitas · {u.linhas_rejeitadas} rejeitadas</p>
-            {enfileirados.includes(u.id) && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
+            {u.execucao_ativa && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
               <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar publicação de ${u.nome_arquivo}`}>
                 <p>Solicitar a publicação de {u.nome_arquivo}? Confira as linhas rejeitadas antes de continuar.</p>
                 <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>

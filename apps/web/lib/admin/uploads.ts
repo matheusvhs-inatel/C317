@@ -27,7 +27,7 @@ export function criarUploadsApi(buscarAdmin: BuscarAdmin): UploadsApi {
           413: "O arquivo excede o tamanho permitido pelo servidor.",
           422: "A planilha não corresponde ao formato esperado. Confira o tipo e o modelo.",
         };
-        throw new Error(mensagens[erro.status] ?? "O serviço está indisponível. Tente novamente.");
+        throw new ApiError(erro.status, mensagens[erro.status] ?? "O serviço está indisponível. Tente novamente.");
       }
       throw new Error("Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente.");
     }

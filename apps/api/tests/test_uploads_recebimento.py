@@ -21,6 +21,7 @@ from sqlalchemy.pool import StaticPool
 from config import settings
 from database import get_db
 from main import app
+from models.execucao_pipeline import ExecucaoPipeline
 from models.relatorio import Auditoria
 from models.upload import Upload
 from models.usuario import Usuario
@@ -47,7 +48,7 @@ def api_uploads(monkeypatch, storage_local):
     )
     with engine.begin() as db:
         db.exec_driver_sql("ATTACH DATABASE ':memory:' AS app")
-    for modelo in (Usuario, Upload, Auditoria):
+    for modelo in (Usuario, Upload, Auditoria, ExecucaoPipeline):
         modelo.__table__.create(engine)
     headers = {}
     with Session(engine) as db:
@@ -444,7 +445,7 @@ def test_listagem_do_mais_recente_ao_mais_antigo_sem_rejeicoes(api_uploads):
     lista = resposta.json()
     assert [item["id"] for item in lista] == [segundo["id"], primeiro["id"]]
     assert set(lista[0]) == {
-        "id", "nome_arquivo", "tipo_dado", "status", "linhas_aceitas", "linhas_rejeitadas", "enviado_em",
+        "id", "nome_arquivo", "tipo_dado", "status", "linhas_aceitas", "linhas_rejeitadas", "enviado_em", "execucao_ativa",
     }
 
 

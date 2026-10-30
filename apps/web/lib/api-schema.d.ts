@@ -548,6 +548,11 @@ export interface components {
              * Format: date-time
              */
             enviado_em: string;
+            /**
+             * Execucao Ativa
+             * @default false
+             */
+            execucao_ativa: boolean;
             /** Rejeicoes */
             rejeicoes: components["schemas"]["Rejeicao"][];
         };
@@ -579,6 +584,11 @@ export interface components {
              * Format: date-time
              */
             enviado_em: string;
+            /**
+             * Execucao Ativa
+             * @default false
+             */
+            execucao_ativa: boolean;
         };
         /** UsuarioPublico */
         UsuarioPublico: {

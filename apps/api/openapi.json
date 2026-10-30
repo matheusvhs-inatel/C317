@@ -1514,6 +1514,11 @@
             "format": "date-time",
             "title": "Enviado Em"
           },
+          "execucao_ativa": {
+            "type": "boolean",
+            "title": "Execucao Ativa",
+            "default": false
+          },
           "rejeicoes": {
             "items": {
               "$ref": "#/components/schemas/Rejeicao"
@@ -1578,6 +1583,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Enviado Em"
+          },
+          "execucao_ativa": {
+            "type": "boolean",
+            "title": "Execucao Ativa",
+            "default": false
           }
         },
         "type": "object",
