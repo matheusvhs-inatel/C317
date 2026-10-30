@@ -34,6 +34,8 @@ from typing import Literal
 import psycopg
 from psycopg.types.json import Jsonb
 
+from execucoes import Linhas, bloquear_execucao, concluir, contar_linhas
+
 # (tabela em serving, tabela no gold). A ordem é a de carga: indicador antes de serie e
 # resumo_card, que têm FK para ele. As colunas são as mesmas dos dois lados — o teste
 # pub_colunas_iguais_ao_serving do dbt garante isso.
@@ -97,7 +99,9 @@ def checksum_publicacao(checksum_gold: str, relatorios: list[tuple]) -> str:
 
 
 def publicar(
-    dsn: str, dados: dict, versao: tuple, forcar: bool, uploads: list[int] | tuple = ()
+    dsn: str, dados: dict, versao: tuple, forcar: bool,
+    uploads: list[int] | tuple = (),
+    execucao_id: int | None = None, contagem: Linhas | None = None,
 ) -> str | Literal[False]:
     """Substitui serving atomicamente. Devolve a versão publicada ou False se nada mudou."""
     # psycopg: o bloco `with` faz commit no fim e rollback em qualquer exceção.
@@ -106,6 +110,10 @@ def publicar(
     with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as conn, conn.cursor() as cur:
         # Protege também execuções locais concorrentes, além do concurrency do workflow.
         cur.execute("SELECT pg_advisory_xact_lock(31735)")
+        if execucao_id is not None:
+            if contagem is None:
+                raise RuntimeError("Contagem de linhas obrigatória para registrar a publicação")
+            upload_id = bloquear_execucao(cur, execucao_id, contagem)
         cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)}, publicado_por FROM app.relatorio ORDER BY id")
         origem_relatorios = cur.fetchall()
         relatorios = [linha[:-1] for linha in origem_relatorios]
@@ -129,6 +137,9 @@ def publicar(
                        VALUES (NULL, 'atualizou_procedencia', 'versao', %s, %s)""",
                     (atual[0], Jsonb({"checksum": checksum, "uploads": list(uploads)})),
                 )
+            if execucao_id is not None:
+                concluir(cur, execucao_id, upload_id, set(uploads), atual[0], contagem,
+                         sem_mudanca=True)
             return False
         # Snapshot de nome/e-mail no evento: a trilha não muda se o cadastro mudar depois.
         cur.execute("SELECT id, nome, email FROM app.usuario")
@@ -174,6 +185,9 @@ def publicar(
                     **({"autor": author_snapshots[autores[linha[0]]]} if autores[linha[0]] in author_snapshots else {}),
                 })),
             )
+        if execucao_id is not None:
+            concluir(cur, execucao_id, upload_id, set(uploads), versao_publicada, contagem,
+                     sem_mudanca=False)
     return versao_publicada
 
 
@@ -197,7 +211,11 @@ def main() -> None:
     if not os.environ.get("DATABASE_URL"):
         raise RuntimeError("variável DATABASE_URL não configurada")
     dsn = os.environ["DATABASE_URL"].replace("postgresql+psycopg://", "postgresql://", 1)
-    versao_publicada = publicar(dsn, dados, versao, args.forcar, ler_uploads(args.duckdb))
+    execucao_id = int(os.environ["EXECUCAO_ID"]) if os.environ.get("EXECUCAO_ID") else None
+    contagem = contar_linhas(args.duckdb) if execucao_id is not None else None
+    versao_publicada = publicar(
+        dsn, dados, versao, args.forcar, ler_uploads(args.duckdb), execucao_id, contagem
+    )
     if versao_publicada:
         print(f"Publicado: versão {versao_publicada} ({resumo})")
     else:

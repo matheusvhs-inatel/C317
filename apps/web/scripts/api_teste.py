@@ -38,6 +38,9 @@ from database import get_db  # noqa: E402
 from models.relatorio import Auditoria, RelatorioAdministrativo  # noqa: E402
 from models.login_limits import LoginLimit  # noqa: E402
 from models.usuario import Usuario  # noqa: E402
+from models.upload import Upload  # noqa: E402
+from models.execucao_pipeline import ExecucaoPipeline  # noqa: E402
+from services import github_actions  # noqa: E402
 from services import auth, storage  # noqa: E402
 
 engine = create_engine(
@@ -47,7 +50,7 @@ engine = create_engine(
 )
 with engine.begin() as db:
     db.exec_driver_sql("ATTACH DATABASE ':memory:' AS app")
-for modelo in (Usuario, RelatorioAdministrativo, Auditoria, LoginLimit):
+for modelo in (Usuario, RelatorioAdministrativo, Auditoria, LoginLimit, Upload, ExecucaoPipeline):
     modelo.__table__.create(engine)
 
 SENHA = "senha-do-e2e-local"
@@ -74,6 +77,12 @@ def get_test_db():
 gravados: list[str] = []
 storage.gravar_pdf = lambda caminho, conteudo: gravados.append(caminho)  # noqa: E731
 storage.remover_pdf = lambda caminho: gravados.remove(caminho)  # noqa: E731
+
+storage.gravar_csv = lambda caminho, conteudo: gravados.append(caminho)
+# Exercita o fallback real da API, sem disparar GitHub Actions.
+def indisponivel(upload_id):
+    raise github_actions.DispatchError("Disparo indisponível no sandbox")
+github_actions.disparar = indisponivel
 
 from main import app  # noqa: E402
 from fastapi import Body  # noqa: E402

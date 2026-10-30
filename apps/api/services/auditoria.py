@@ -36,6 +36,7 @@ def _build_event(evento: Auditoria, nome: str | None, email: str | None) -> Even
     # Prefere o snapshot gravado no evento; o cadastro atual só cobre eventos antigos.
     detalhe = dict(evento.detalhe or {})
     snapshot = detalhe.pop("autor", None)
+    detalhe.pop("rejeicoes", None)
     if isinstance(snapshot, dict) and snapshot.get("nome") and snapshot.get("email"):
         autor = Autor(nome=snapshot["nome"], email=snapshot["email"])
     elif nome is not None:

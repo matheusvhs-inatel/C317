@@ -16,9 +16,9 @@ limite por conta, limitando a criação de chaves por origem. Falha de armazenam
 sem liberar tentativas ilimitadas. O portal público continua disponível.
 
 `LOGIN_WINDOW_SECONDS`, `LOGIN_ORIGIN_LIMIT`, `LOGIN_ACCOUNT_LIMIT` parametrizam a política.
-Aplicar migração antes de implantar a API. A #102 também adiciona uma revisão a partir de 0002:
-ao integrar ambas, criar revisão de merge Alembic e verificar `alembic heads`/`upgrade head`;
-nenhuma migração já publicada deve ser reescrita.
+Aplicar migração antes de implantar a API. A revisão `0004` une `0003` (status de
+execução) e `0003_login_limits`: `alembic upgrade head` aplica os dois ramos sem
+reescrever migrações já publicadas.
 
 O container usa `--no-proxy-headers`. `LOGIN_TRUSTED_PROXIES=[]` ignora X-Forwarded-For;
 com CIDRs explícitos, a cadeia é percorrida da direita para a esquerda até o primeiro peer

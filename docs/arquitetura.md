@@ -208,7 +208,7 @@ GET  /api/v1/meta/atualizacao                  versão/data da última publicaç
 POST /api/v1/coletas                           autopreenchimento (fase 2)
 POST /api/v1/admin/uploads                     envio de planilha
 POST /api/v1/admin/uploads/{id}/publicar       dispara pipeline + publicação
-GET  /api/v1/admin/execucoes                   status dos runs do pipeline
+GET  /api/v1/admin/execucoes                   status dos runs do pipeline (UC11)
 ```
 
 O OpenAPI gerado pelo FastAPI **é** o contrato entre a dupla de front e a de back — e anexo do M3.

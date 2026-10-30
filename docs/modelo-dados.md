@@ -76,11 +76,15 @@ CREATE TABLE app.execucao_pipeline (
     id               bigserial PRIMARY KEY,
     upload_id        bigint      REFERENCES app.upload (id),
     run_id_gh        text,                            -- id do run no GitHub Actions
+    run_attempt      integer     NOT NULL DEFAULT 1, -- tentativa do run (retry gera linha nova)
     status           text        NOT NULL DEFAULT 'enfileirado'
                      CHECK (status IN ('enfileirado', 'executando', 'sucesso', 'falha')),
     iniciado_em      timestamptz NOT NULL DEFAULT now(),
     finalizado_em    timestamptz,
     log_url          text,
+    log_resumo       text,                            -- resumo legível do resultado para o painel
+    linhas_aceitas   integer     NOT NULL DEFAULT 0,  -- linhas validadas no silver
+    linhas_rejeitadas integer    NOT NULL DEFAULT 0,  -- linhas barradas na quarentena
     versao_publicada text                             -- casa com serving.versao.versao
 );
 

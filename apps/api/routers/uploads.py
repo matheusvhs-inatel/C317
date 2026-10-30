@@ -10,7 +10,13 @@ from body_limits import LimitedMultipartRoute
 from dependencies import exigir_editor
 from models.usuario import Usuario
 from schemas.auth import ErroAutenticacao
-from schemas.upload import PublicacaoEnfileirada, TipoDado, UploadRecebido, UploadResumo
+from schemas.upload import (
+    PublicacaoEnfileirada,
+    TipoDado,
+    UploadRecebido,
+    UploadResumo,
+    ValidacaoUpload,
+)
 from services import uploads
 
 router = APIRouter(route_class=LimitedMultipartRoute)
@@ -36,6 +42,28 @@ def listar(
     """Lista os 200 uploads mais recentes, do mais novo para o mais antigo."""
     resposta.headers["Cache-Control"] = "no-store"
     return uploads.listar(db)
+
+
+@router.get(
+    "/{upload_id}/validacao",
+    response_model=ValidacaoUpload,
+    responses={
+        codigo: {"model": ErroAutenticacao, "description": descricao}
+        for codigo, descricao in {
+            **ERROS_SESSAO,
+            404: "Upload não encontrado",
+            503: "Serviço indisponível",
+        }.items()
+    },
+)
+def validacao(
+    resposta: Response,
+    db: Annotated[Session, Depends(get_db)],
+    upload_id: Annotated[int, Path(gt=0, le=9223372036854775807)],
+):
+    """Consulta até 200 rejeições salvas no recebimento; null para envios sem detalhes."""
+    resposta.headers["Cache-Control"] = "no-store"
+    return uploads.validacao(db, upload_id)
 
 
 @router.post(

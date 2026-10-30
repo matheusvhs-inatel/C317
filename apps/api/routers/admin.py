@@ -6,13 +6,14 @@ from fastapi import APIRouter, Depends, Response
 
 from dependencies import exigir_editor
 from models.usuario import Usuario
-from routers import auditoria, relatorios_admin, uploads
+from routers import auditoria, execucoes, relatorios_admin, uploads
 from schemas.auth import ErroAutenticacao, UsuarioPublico
 
 router = APIRouter(dependencies=[Depends(exigir_editor)], tags=["admin"])
 router.include_router(relatorios_admin.router, prefix="/relatorios")
 router.include_router(auditoria.router, prefix="/auditoria")
 router.include_router(uploads.router, prefix="/uploads")
+router.include_router(execucoes.router, prefix="/execucoes")
 
 
 @router.get(

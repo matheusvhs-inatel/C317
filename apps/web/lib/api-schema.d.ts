@@ -235,6 +235,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/uploads/{upload_id}/validacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Validacao
+         * @description Consulta até 200 rejeições salvas no recebimento; null para envios sem detalhes.
+         */
+        get: operations["validacao_api_v1_admin_uploads__upload_id__validacao_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/uploads/{upload_id}/publicar": {
         parameters: {
             query?: never;
@@ -249,6 +269,26 @@ export interface paths {
          * @description Enfileira a execução do pipeline para o upload; a publicação é assíncrona.
          */
         post: operations["publicar_api_v1_admin_uploads__upload_id__publicar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/execucoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar
+         * @description Execuções mais recentes primeiro; consulta exclusiva de admin/editor (UC11).
+         */
+        get: operations["listar_api_v1_admin_execucoes_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -365,6 +405,39 @@ export interface components {
             detalhe: {
                 [key: string]: unknown;
             };
+        };
+        /** ExecucaoPipeline */
+        ExecucaoPipeline: {
+            /** Id */
+            id: number;
+            /** Upload Id */
+            upload_id: number | null;
+            /** Run Id Gh */
+            run_id_gh: string | null;
+            /** Run Attempt */
+            run_attempt: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "enfileirado" | "executando" | "sucesso" | "falha";
+            /**
+             * Iniciado Em
+             * Format: date-time
+             */
+            iniciado_em: string;
+            /** Finalizado Em */
+            finalizado_em: string | null;
+            /** Log Url */
+            log_url: string | null;
+            /** Log Resumo */
+            log_resumo: string | null;
+            /** Linhas Aceitas */
+            linhas_aceitas: number;
+            /** Linhas Rejeitadas */
+            linhas_rejeitadas: number;
+            /** Versao Publicada */
+            versao_publicada: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -548,6 +621,11 @@ export interface components {
              * Format: date-time
              */
             enviado_em: string;
+            /**
+             * Execucao Ativa
+             * @default false
+             */
+            execucao_ativa: boolean;
             /** Rejeicoes */
             rejeicoes: components["schemas"]["Rejeicao"][];
         };
@@ -579,6 +657,11 @@ export interface components {
              * Format: date-time
              */
             enviado_em: string;
+            /**
+             * Execucao Ativa
+             * @default false
+             */
+            execucao_ativa: boolean;
         };
         /** UsuarioPublico */
         UsuarioPublico: {
@@ -593,6 +676,18 @@ export interface components {
              * @enum {string}
              */
             papel: "admin" | "editor";
+        };
+        /**
+         * ValidacaoUpload
+         * @description Amostra persistida da validação; null indica um envio antigo sem detalhes.
+         */
+        ValidacaoUpload: {
+            /** Upload Id */
+            upload_id: number;
+            /** Linhas Rejeitadas */
+            linhas_rejeitadas: number;
+            /** Rejeicoes */
+            rejeicoes: components["schemas"]["Rejeicao"][] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -1148,6 +1243,73 @@ export interface operations {
             };
         };
     };
+    validacao_api_v1_admin_uploads__upload_id__validacao_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                upload_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValidacaoUpload"];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Upload não encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Serviço indisponível */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
     publicar_api_v1_admin_uploads__upload_id__publicar_post: {
         parameters: {
             query?: never;
@@ -1220,6 +1382,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    listar_api_v1_admin_execucoes_get: {
+        parameters: {
+            query?: {
+                status?: ("enfileirado" | "executando" | "sucesso" | "falha") | null;
+                upload_id?: number | null;
+                limite?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecucaoPipeline"][];
+                };
+            };
+            /** @description Sessão inválida ou expirada */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Permissão insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
