@@ -4,7 +4,7 @@ import json
 import threading
 from io import BytesIO
 from types import SimpleNamespace
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit, parse_qs
 
 import pytest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -82,7 +82,7 @@ def storage_local(monkeypatch):
             url = urlsplit(self.path)
             if (
                 not url.path.startswith("/storage/v1/object/sign/c317/")
-                or url.query != "token=assinatura-local"
+                or parse_qs(url.query).get("token") != ["assinatura-local"]
             ):
                 return self._responder(403)
             caminho = unquote(url.path.removeprefix("/storage/v1/object/sign/c317/"))

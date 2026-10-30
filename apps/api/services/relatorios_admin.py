@@ -2,11 +2,14 @@
 
 import hashlib
 import logging
-from io import BytesIO
+import subprocess
+import sys
+import tempfile
+import threading
+from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
-from pypdf import PdfReader
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -17,6 +20,7 @@ from schemas.relatorio import RelatorioEntrada
 from services import storage
 
 logger = logging.getLogger(__name__)
+_pdf_slot = threading.BoundedSemaphore(1)
 
 
 def ler_pdf(arquivo: UploadFile) -> bytes:
@@ -25,15 +29,23 @@ def ler_pdf(arquivo: UploadFile) -> bytes:
         raise HTTPException(413, "O PDF excede o tamanho permitido")
     if arquivo.content_type not in ("application/pdf", "application/octet-stream"):
         raise HTTPException(415, "Envie um arquivo PDF")
+    if not _pdf_slot.acquire(timeout=5):
+        raise HTTPException(503, "Validação de PDF ocupada. Tente novamente.")
     try:
-        leitor = PdfReader(BytesIO(conteudo), strict=True)
-        if leitor.is_encrypted or not len(leitor.pages):
-            raise ValueError("PDF vazio ou protegido por senha")
-    except Exception:
-        # Arquivos não confiáveis podem causar diferentes erros do parser; nenhum é exposto.
-        raise HTTPException(
-            415, "Envie um PDF válido, com páginas e sem senha"
-        ) from None
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as temporario:
+            temporario.write(conteudo)
+            temporario.flush()
+            validacao = subprocess.run(
+                [sys.executable, "-I", str(Path(__file__).resolve().parents[1] / "scripts/validar_pdf.py"), temporario.name],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=5, check=False,
+            )
+            if validacao.returncode:
+                raise ValueError("PDF inválido ou limite de recursos excedido")
+    except (ValueError, subprocess.TimeoutExpired, OSError):
+        raise HTTPException(415, "Envie um PDF válido, com páginas e sem senha") from None
+    finally:
+        _pdf_slot.release()
     return conteudo
 
 

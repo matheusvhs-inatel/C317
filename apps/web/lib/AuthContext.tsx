@@ -52,10 +52,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [aplicar],
   );
 
-  // Ao abrir a página: recupera a sessão da aba e confirma no servidor que o token ainda vale
+  // Ao abrir a página: recupera a sessão em memória e confirma no servidor que o token ainda vale
   // (pode ter sido revogado, o usuário pode ter sido desativado ou o segredo trocado).
   useEffect(() => {
     const salva = lerSessao();
+    if (!salva) limparSessao();
     if (!salva) {
       aplicar(null);
       return;
@@ -69,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         aplicar(atualizada);
       })
       .catch((erro: unknown) => {
-        // Só o 401 encerra a sessão. Com a API fora do ar, o painel segue com os dados da aba.
+        // Só o 401 encerra a sessão. Com a API fora do ar, o painel segue com os dados em memória.
         if (erro instanceof SessaoInvalida) sair("expirada");
       });
     return () => controlador.abort();

@@ -174,3 +174,21 @@ Diariamente: Health check verde, última atualização, estado do último pipeli
 Semanalmente: workflow **Validar infraestrutura**, download de um PDF e revisão de incidentes.
 Mensalmente e antes da troca de gestão: ensaio de restauração, revisão de acessos e conferência
 das contas/contatos privados. Após mudança de versão, revalide este guia e os links do README.
+
+## Segurança do painel (#103)
+
+Antes do deploy, aplicar `alembic upgrade head` e verificar que há uma única head; a integração
+com a migração paralela da #102 requer revisão de merge se ambas forem incorporadas.
+Configurar JWT_SECRET igual entre instâncias e os parâmetros de login documentados em
+[seguranca-103.md](seguranca-103.md). Não usar o endereço enviado pelo cliente como origem:
+somente cadastrar LOGIN_TRUSTED_PROXIES depois de comprovar o proxy com o operador.
+O padrão ignora X-Forwarded-For e pode agregar usuários no mesmo peer do Render.
+
+Sessões são apenas em memória: refresh exige login. 429 informa Retry-After; não resetar
+contadores para contornar um ataque sem analisar o contexto. PDFs são baixados como anexos,
+mas não sanitizados. Não abrir arquivos suspeitos no ambiente operacional.
+
+Coordenar as verificações de grants/RLS, Storage privado, TLS, branch/CI, logs/artefatos e backup
+com o operador conforme #104 (prazo 30/10/2026). O relatório somente leitura
+`scripts/auditar_seguranca.py` deve receber API_DATABASE_URL e PUBLISHER_DATABASE_URL em ambiente
+seguro, sem imprimir essas variáveis. Nenhuma evidência de produção foi assumida nesta entrega.

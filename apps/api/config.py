@@ -47,6 +47,21 @@ class Settings(BaseSettings):
     # Sem chave configurada, só a autenticação fica indisponível; o portal segue público.
     jwt_secret: SecretStr = SecretStr("")
     jwt_expire_minutes: int = Field(default=30, ge=1, le=120)
+    login_window_seconds: int = Field(default=900, ge=1, le=3600)
+    login_origin_limit: int = Field(default=30, ge=1, le=1000)
+    login_account_limit: int = Field(default=10, ge=1, le=100)
+    # Vazio = ignora X-Forwarded-For. Só cadastrar redes comprovadas do proxy de entrada.
+    login_trusted_proxies: list[str] = []
+
+    @field_validator("login_trusted_proxies")
+    @classmethod
+    def validar_proxies(cls, valores: list[str]) -> list[str]:
+        import ipaddress
+        for valor in valores:
+            rede = ipaddress.ip_network(valor)
+            if rede.prefixlen == 0:
+                raise ValueError("Não confiar na internet inteira como proxy")
+        return valores
 
     @field_validator("jwt_secret")
     @classmethod
