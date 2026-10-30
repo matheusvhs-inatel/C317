@@ -48,6 +48,7 @@ def papeis(banco_pg):
         if not linha.lstrip().startswith("\\")
         and not linha.lstrip().startswith("--")
         and "WITH PASSWORD" not in linha
+        and not linha.lstrip().startswith("ALTER DEFAULT PRIVILEGES")
     )
     # o bloco DO $$ ... $$; contém ';' internos: executa-o inteiro e só divide o resto
     inicio, fim = sql.index("DO $$"), sql.index("END\n$$;") + len("END\n$$;")
