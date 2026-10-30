@@ -35,6 +35,7 @@ def login(
         raise HTTPException(
             401, "E-mail ou senha inválidos", headers={"WWW-Authenticate": "Bearer"}
         )
+    login_limits.reset_account(db, dados.email)
     resposta.headers["Cache-Control"] = "no-store"
     resposta.headers["Pragma"] = "no-cache"
     return auth.emitir_token(usuario)

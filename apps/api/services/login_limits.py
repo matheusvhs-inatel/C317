@@ -45,6 +45,28 @@ def client_origin(request: Request) -> str:
     return str(address)
 
 
+def _key(kind: str, value: str) -> str:
+    return hmac.new(
+        settings.jwt_secret.get_secret_value().encode(),
+        f"login:{kind}:{value}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+
+
+def reset_account(db: Session, email: str) -> None:
+    """Após login bem-sucedido, zera o contador da conta (a origem continua contada)."""
+    try:
+        db.execute(
+            delete(LoginLimit).where(
+                LoginLimit.key == _key("conta", email.strip().lower())
+            )
+        )
+        db.commit()
+    except SQLAlchemyError:
+        # Não impede um login já validado; o contador expira com a janela.
+        db.rollback()
+
+
 def check_limit(db: Session, email: str, ip: str, now: float | None = None) -> None:
     now = time.time() if now is None else now
     timestamp = int(now)
@@ -59,11 +81,7 @@ def check_limit(db: Session, email: str, ip: str, now: float | None = None) -> N
             ("origem", ip, settings.login_origin_limit),
             ("conta", email.strip().lower(), settings.login_account_limit),
         ):
-            key = hmac.new(
-                settings.jwt_secret.get_secret_value().encode(),
-                f"login:{kind}:{value}".encode(),
-                hashlib.sha256,
-            ).hexdigest()
+            key = _key(kind, value)
             statement = insert(table).values(
                 key=key, attempts=1, resets_at=timestamp + window
             )
