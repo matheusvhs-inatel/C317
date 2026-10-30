@@ -48,9 +48,11 @@ def papeis(banco_pg):
         if not linha.lstrip().startswith("\\")
         and not linha.lstrip().startswith("--")
         and "WITH PASSWORD" not in linha
-        and not linha.lstrip().startswith("ALTER DEFAULT PRIVILEGES")
     )
     # o bloco DO $$ ... $$; contém ';' internos: executa-o inteiro e só divide o resto
+    # default privileges dependem do papel dono (postgres), ausente no banco do CI;
+    # cobrem só tabelas futuras e ficam fora do que o teste prova
+    sql = sql.split("ALTER DEFAULT PRIVILEGES")[0]
     inicio, fim = sql.index("DO $$"), sql.index("END\n$$;") + len("END\n$$;")
     trechos = [sql[inicio:fim]] + sql[fim:].split(";")
     with engine.begin() as conn:
