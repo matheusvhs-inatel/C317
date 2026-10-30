@@ -1,0 +1,55 @@
+name: E2E
+
+on:
+  pull_request:
+    branches: [main, 'feat/**']
+
+permissions:
+  contents: read
+
+jobs:
+  publico:
+    name: E2E público (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/api/requirements.txt
+      - name: Instalar dependências do portal e da API
+        run: |
+          npm ci --no-audit --no-fund
+          python -m pip install -r ../api/requirements.txt
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Subir PostgreSQL TLS descartável
+        working-directory: .
+        run: docker compose -f scripts/relatorios/compose.yml up -d --build --wait
+      - name: Testar UC02, UC03 e UC05 pelo navegador
+        env:
+          E2E_PYTHON: python
+        run: npm run test:e2e
+      - name: Guardar relatório, screenshots e downloads
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-publico
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 14
+      - name: Encerrar PostgreSQL de teste
+        if: always()
+        working-directory: .
+        run: docker compose -f scripts/relatorios/compose.yml down --volumes

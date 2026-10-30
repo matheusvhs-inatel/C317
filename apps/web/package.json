@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report",
     "audit:portal": "node scripts/auditar-portal.mjs",
     "api:contrato": "cd ../api && .venv/bin/python scripts/exportar_openapi.py",
     "api:tipos": "npx -y openapi-typescript@7.13.0 ../api/openapi.json -o lib/api-schema.d.ts",
@@ -21,6 +23,7 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",
