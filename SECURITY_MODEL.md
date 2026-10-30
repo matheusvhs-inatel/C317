@@ -37,11 +37,11 @@ atendimento de requisições. Uma falha de pipeline deve preservar a última pub
 - **Internet → Administração:** login público em `POST /api/v1/admin/login`; demais operações exigem
   Bearer JWT e papel `admin` ou `editor`. O recebimento multipart de PDF está implementado em `POST
   /api/v1/admin/relatorios`; arquivos e metadados de uma conta autorizada continuam entradas não
-  confiáveis. Não foi observada rota implementada de upload administrativo de CSV; hoje a landing é
-  abastecida operacionalmente.
-- **Navegador → sessão:** o código atual guarda token e usuário em `sessionStorage` e revalida
-  `/admin/me`. O contrato anterior descreve memória apenas; essa divergência é registrada, não
-  interpretada como aceitação de risco de XSS.
+  confiáveis. O recebimento administrativo de CSV/XLSX em `/api/v1/admin/uploads` valida layouts
+  e grava a landing, sem executar o plano analítico na requisição.
+- **Navegador → sessão:** token e usuário ficam apenas em memória e `/admin/me` consulta o estado
+  atual. Recarregar exige login. A chave legada de sessionStorage/localStorage é apagada, nunca
+  recuperada. Memória também é acessível a XSS; logout não revoga uma cópia já emitida do JWT.
 - **API → PostgreSQL/Storage:** credenciais de servidor dão acesso a dados e objetos privados. A
   separação `app`/`serving` é arquitetural; grants mínimos/RLS efetivos não foram verificados ao
   vivo. Não presumir isolamento por credencial só porque existem schemas separados.
@@ -89,12 +89,13 @@ leitores.
   ausente desabilita autenticação sem derrubar leitura pública (`apps/api/services/auth.py`,
   `apps/api/dependencies.py`, `apps/api/config.py`).
 - Rotas administrativas sob `Depends(exigir_editor)`; estado ativo e papel consultados no banco em
-  cada requisição. `exigir_admin` existe para operações exclusivas. A implementação não possui
-  limitação de tentativas de login.
+  cada requisição. `exigir_admin` existe para operações exclusivas. O login tem contadores
+  atômicos no PostgreSQL, janela fixa por origem/conta e 429/Retry-After (#103).
 - PDF limitado por configuração (10 MiB padrão na leitura do serviço), MIME permitido, parsing
   estrito, rejeição de PDF cifrado/sem páginas; nome de objeto aleatório, não sobrescrita, auditoria
-  e compensação (`apps/api/services/relatorios_admin.py`). Isso não comprova limite do corpo antes
-  de multipart nem sanitização de conteúdo ativo.
+  e compensação (`apps/api/services/relatorios_admin.py`). O middleware limita bytes antes do
+  multipart, o parser tem limites de campos/arquivo e o PDF roda em worker com CPU/tempo/memória
+  limitados. Isso não sanitiza conteúdo ativo; links assinados solicitam download como anexo.
 - Bucket privado conforme documentação de infraestrutura; links assinados com 300 s para objetos
   referenciados em `serving.relatorio`. Estado atual das políticas do provedor não foi inspecionado.
 - Publicação com transação e advisory lock; checksum; testes dbt precedem publicação; migração e
@@ -139,3 +140,13 @@ versionadas dos provedores permanecem uma lacuna de evidência.
 Revisar este modelo quando mudarem autenticação, papéis, fluxos de entrada ou publicação, dados
 tratados ou infraestrutura. Registrar novas decisões de risco de forma explícita, mantendo as
 perguntas não confirmadas separadas das políticas documentadas.
+
+## Atualização #103
+
+A limitação de login agora usa janela fixa e contadores atômicos compartilhados no PostgreSQL,
+com 429/Retry-After e HMAC de conta/origem. Cabeçalhos de origem exigem peers explicitamente
+confiáveis; o container não confia em proxy headers indiscriminadamente. O corpo é limitado antes
+do multipart e PDFs são parseados em worker com limites de CPU/memória/tempo e páginas.
+Download assinado solicita attachment; validação de PDF não equivale a sanitização.
+A evidência atual e os limites implementados estão em [docs/seguranca-103.md](docs/seguranca-103.md).
+Verificações de produção ainda não comprovadas foram vinculadas à #104, sem aceitação de risco.

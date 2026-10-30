@@ -1,0 +1,8 @@
+{
+  "semPersistencia": true,
+  "reloadEncerra": true,
+  "logout": true,
+  "resposta401Encerra": true,
+  "resposta403Preserva": true,
+  "expiracao": true
+}

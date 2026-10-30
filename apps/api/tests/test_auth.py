@@ -19,6 +19,7 @@ from database import get_db
 from dependencies import exigir_admin
 from main import app
 from models.usuario import Usuario
+from models.login_limits import LoginLimit
 from routers import admin
 from schemas.auth import UsuarioNovo
 from scripts import criar_usuario as comando
@@ -44,6 +45,7 @@ def api_auth(monkeypatch, hash_senha):
     with engine.begin() as db:
         db.exec_driver_sql("ATTACH DATABASE ':memory:' AS app")
     Usuario.__table__.create(engine)
+    LoginLimit.__table__.create(engine)
     with Session(engine) as db:
         db.add_all(
             [
@@ -474,3 +476,16 @@ def test_criacao_normaliza_identidade_e_valida_papel():
         UsuarioNovo(
             nome="Pessoa", email="pessoa@example.org", senha=SENHA, papel="visitante"
         )
+
+
+@pytest.mark.parametrize("email", ["admin@example.org", "inexistente@example.org"])
+def test_login_429_generico_e_retry_after(api_auth, monkeypatch, email):
+    client, _, _ = api_auth
+    monkeypatch.setattr(settings, "login_account_limit", 2)
+    monkeypatch.setattr(settings, "login_origin_limit", 30)
+    for _ in range(2):
+        assert client.post("/api/v1/admin/login", json={"email":email,"senha":"errada"}).status_code == 401
+    resposta = client.post("/api/v1/admin/login", json={"email":email,"senha":"errada"}, headers={"X-Forwarded-For":"198.51.100.99"})
+    assert resposta.status_code == 429
+    assert 1 <= int(resposta.headers["Retry-After"]) <= settings.login_window_seconds
+    assert resposta.json() == {"detail":"Muitas tentativas. Tente novamente mais tarde."}
