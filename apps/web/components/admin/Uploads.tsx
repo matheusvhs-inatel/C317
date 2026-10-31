@@ -105,6 +105,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
       if (detalhando === id) setDetalhando(null);
       if (cienteSemDetalhes === id) setCienteSemDetalhes(null);
       setAviso(`Envio de ${upload.nome_arquivo} descartado. A planilha saiu da fila do pipeline.`);
+      await carregar();
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível excluir o envio. Tente novamente.");
       if (e instanceof ApiError && (e.status === 404 || e.status === 409)) { setConfirmarExclusao(null); await carregar(); }

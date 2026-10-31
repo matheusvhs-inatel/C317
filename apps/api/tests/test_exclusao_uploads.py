@@ -201,7 +201,8 @@ def test_execucao_ativa_bloqueia_a_exclusao(api, remocao, ativo):
         assert db.get(Upload, upload_id) is not None
 
 
-def test_execucao_do_cron_sem_upload_nao_bloqueia(api, remocao):
+def test_execucao_do_cron_sem_upload_tambem_bloqueia(api, remocao):
+    """Um run do cron (upload_id NULL) pode já ter baixado a planilha: bloqueia."""
     client, engine = api
     upload_id, _ = criar_upload(engine)
     with Session(engine) as db:
@@ -209,8 +210,10 @@ def test_execucao_do_cron_sem_upload_nao_bloqueia(api, remocao):
         db.commit()
     assert (
         excluir(client, upload_id, {"Authorization": token_do(engine, 2)}).status_code
-        == 204
+        == 409
     )
+    with Session(engine) as db:
+        assert db.get(Upload, upload_id) is not None
 
 
 def test_sem_sessao_ou_sessao_ruim_nem_consulta(api, remocao):
@@ -312,6 +315,34 @@ def test_falha_de_escrita_preserva_upload_e_nao_grava_auditoria(api, remocao):
     with Session(engine) as db:
         assert db.get(Upload, upload_id) is not None
         assert db.scalar(select(Auditoria)) is None
+
+
+def test_exclusao_pega_o_mesmo_advisory_lock_do_iniciar(api, remocao, monkeypatch):
+    """No Postgres a exclusão segura o advisory lock 31733 do `iniciar` do publisher.
+
+    SQLite não conhece a função, então o teste finge o dialeto: a tentativa do
+    SELECT já prova que o lock é pedido antes de tocar o upload — é ele que
+    impede um run novo de baixar a planilha entre a checagem e a remoção.
+    """
+    client, engine = api
+    upload_id, _ = criar_upload(engine)
+    capturado = []
+    original = Session.execute
+
+    def espiar(self, statement, *args, **kwargs):
+        capturado.append(statement)
+        return original(self, statement, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "execute", espiar)
+    monkeypatch.setattr(engine.dialect, "name", "postgresql")
+
+    resposta = excluir(client, upload_id, {"Authorization": token_do(engine, 2)})
+
+    assert resposta.status_code == 503
+    assert remocao["chamadas"] == []
+    assert any(
+        "pg_advisory_xact_lock(31733)" in str(stmt) for stmt in capturado
+    )
 
 
 def test_hash_liberado_permite_reenvio_da_mesma_planilha(api, remocao):

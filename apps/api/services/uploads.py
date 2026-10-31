@@ -5,7 +5,7 @@ import logging
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -308,14 +308,23 @@ def publicar(db: Session, usuario: Usuario, upload_id: int) -> PublicacaoEnfilei
 def excluir(db: Session, usuario: Usuario, upload_id: int) -> None:
     """Descarta um envio pendente: some da lista e a planilha sai da landing.
 
-    Só uploads ainda não processados (`rascunho`/`em_revisao`) e sem execução ativa
-    podem ser excluídos — `publicado` e `rejeitado` são histórico do pipeline. O
-    objeto sai do Storage ANTES do commit: se a remoção falhar, nada muda e o envio
-    pode ser excluído de novo; o contrário deixaria uma planilha órfã na landing que
-    o cron publicaria mesmo depois do descarte. A auditoria fica: `entidade_id` é
-    texto e sobrevive à remoção da linha.
+    Só uploads ainda não processados (`rascunho`/`em_revisao`) podem ser excluídos
+    — `publicado` e `rejeitado` são histórico do pipeline. QUALQUER execução ativa
+    bloqueia a exclusão: um run do cron em andamento pode já ter baixado a planilha
+    para o diretório local e publicá-la mesmo após a remoção do Storage. O objeto
+    sai do Storage ANTES do commit: se a remoção falhar, nada muda e o envio pode
+    ser excluído de novo; o contrário deixaria uma planilha órfã na landing que o
+    próximo ciclo publicaria depois do descarte. A auditoria fica: `entidade_id`
+    é texto e sobrevive à remoção da linha.
     """
     try:
+        # O advisory lock é o mesmo (e na mesma ordem — antes do lock da linha)
+        # do `iniciar` em data/publish/execucoes.py: enquanto a transação o segura,
+        # nenhum run novo é vinculado. Um run que só começa depois do commit baixa
+        # a landing já sem este arquivo; um run vinculado a este upload encontra a
+        # linha apagada e falha sem publicar. No SQLite dos testes é no-op.
+        if db.get_bind().dialect.name == "postgresql":
+            db.execute(text("SELECT pg_advisory_xact_lock(31733)"))
         # O bloqueio da linha serializa a exclusão contra publicações concorrentes.
         upload = db.scalar(
             select(Upload).where(Upload.id == upload_id).with_for_update()
@@ -328,15 +337,14 @@ def excluir(db: Session, usuario: Usuario, upload_id: int) -> None:
             )
         ativa = db.scalar(
             select(ExecucaoPipeline.id)
-            .where(
-                ExecucaoPipeline.upload_id == upload_id,
-                ExecucaoPipeline.status.in_(STATUS_ATIVOS),
-            )
+            .where(ExecucaoPipeline.status.in_(STATUS_ATIVOS))
             .limit(1)
         )
         if ativa is not None:
             raise HTTPException(
-                409, "Já existe uma execução em andamento para este upload"
+                409,
+                "Há uma execução do pipeline em andamento; "
+                "tente novamente ao fim do processamento",
             )
     except HTTPException:
         raise

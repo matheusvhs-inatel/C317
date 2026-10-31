@@ -20,7 +20,7 @@ API_ESPERADO = {
     "app.upload": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "app.relatorio": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "app.auditoria": {"SELECT", "INSERT"},
-    "app.execucao_pipeline": {"SELECT", "INSERT", "UPDATE"},
+    "app.execucao_pipeline": {"SELECT", "INSERT", "UPDATE", "DELETE"},
     "app.login_limits": {"SELECT", "INSERT", "UPDATE", "DELETE"},
 }
 
