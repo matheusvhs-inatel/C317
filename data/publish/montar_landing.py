@@ -73,7 +73,8 @@ def ler_retirados() -> set[str]:
     if not dsn:
         raise RuntimeError("DATABASE_URL é necessário para respeitar as retiradas de dados")
     import psycopg
-    with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as db:
+    with psycopg.connect(dsn.replace("postgresql+psycopg://", "postgresql://", 1),
+                         sslmode="require", connect_timeout=20) as db:
         return {r[0] for r in db.execute(
             "SELECT entidade_id FROM app.auditoria WHERE entidade = 'upload' AND acao = 'retirou'"
         )}

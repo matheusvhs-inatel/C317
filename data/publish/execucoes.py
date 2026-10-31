@@ -170,6 +170,17 @@ def concluir(cur, execucao_id: int, upload_id: int | None,
                 INSERT INTO app.auditoria (usuario_id, acao, entidade, entidade_id, detalhe)
                 VALUES (%s, 'publicou', 'upload', %s, %s)
             """, (autor[0], str(pendente), Jsonb({"versao": versao, "execucao_id": execucao_id})))
+    if upload_id is None:
+        # Solicitações enfileiradas antes deste run já passaram pela landing montada
+        # acima: quem contribuiu foi fechada como sucesso no laço; as demais (upload
+        # rejeitado, retirado ou fora da landing) nunca seriam conciliadas e ficariam
+        # pendentes para sempre, bloqueando retiradas e novas solicitações.
+        cur.execute("""
+            UPDATE app.execucao_pipeline SET status = 'falha', finalizado_em = now(),
+                log_resumo = %s
+            WHERE status = 'enfileirado' AND id < %s
+        """, (f"Sem contribuição para os indicadores na execução {execucao_id}",
+              execucao_id))
 
 
 def falhar(dsn: str, execucao_id: int, resumo: str, linhas: Linhas | None = None) -> None:

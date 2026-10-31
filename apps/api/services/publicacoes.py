@@ -44,8 +44,12 @@ def retirar(db: Session, usuario: Usuario, entidade: str, item_id: int) -> Resul
         if db.get_bind().dialect.name == "postgresql":
             db.execute(text("SELECT pg_advisory_xact_lock(31733)"))
             db.execute(text("SELECT pg_advisory_xact_lock(31735)"))
+        # Só um run em andamento bloqueia: ele pode ter baixado a landing e ainda
+        # promover uma versão com este conteúdo. `enfileirado` é só a solicitação
+        # aguardando conciliação — nenhum run baixou landing por ela ainda, então
+        # a retirada registrada agora já vale para a montagem do próximo ciclo.
         if db.scalar(select(ExecucaoPipeline.id).where(
-            ExecucaoPipeline.status.in_(("enfileirado", "executando"))
+            ExecucaoPipeline.status == "executando"
         ).limit(1)) is not None:
             raise HTTPException(409, "Aguarde o pipeline terminar antes de remover uma publicação")
         modelo = Upload if entidade == "upload" else RelatorioAdministrativo

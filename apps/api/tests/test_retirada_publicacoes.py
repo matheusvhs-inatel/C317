@@ -57,6 +57,19 @@ def test_bloqueia_retirada_durante_pipeline(api):
     assert resposta.status_code == 409
 
 
+def test_solicitacao_enfileirada_nao_bloqueia_retirada(api, monkeypatch):
+    """Solicitação sem run vinculado ainda não baixou landing nenhuma: a retirada
+    registrada agora já vale para a montagem do próximo ciclo."""
+    client, engine = api
+    monkeypatch.setattr(github_actions, "disparar", lambda _: None)
+    item_id, _ = criar_upload(engine, status="publicado")
+    with Session(engine) as db:
+        db.add(ExecucaoPipeline(status="enfileirado", upload_id=item_id))
+        db.commit()
+    resposta = client.post(f"{URL}/upload/{item_id}/retirar", headers={"Authorization": token_do(engine, 2)})
+    assert resposta.status_code == 202
+
+
 def test_publicacao_pdf_sinaliza_fallback_e_exige_login(api, monkeypatch):
     client, engine = api
     def indisponivel(_):

@@ -470,6 +470,11 @@ export interface components {
              * @default false
              */
             retirado: boolean;
+            /**
+             * Excluido
+             * @default false
+             */
+            excluido: boolean;
         };
         /** ExecucaoPipeline */
         ExecucaoPipeline: {

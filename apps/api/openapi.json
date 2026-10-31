@@ -1527,6 +1527,11 @@
             "type": "boolean",
             "title": "Retirado",
             "default": false
+          },
+          "excluido": {
+            "type": "boolean",
+            "title": "Excluido",
+            "default": false
           }
         },
         "type": "object",
