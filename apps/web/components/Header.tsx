@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChartNoAxesColumnIncreasing } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { TopNav } from "@/components/NavLinks";
 
 export function Header() {
@@ -10,8 +11,7 @@ export function Header() {
     </div></div>
     <div className="portal-container identity-row">
       <Link href="/" className="site-identity">
-        <span className="identity-symbol"><ChartNoAxesColumnIncreasing size={28} strokeWidth={1.6} aria-hidden /></span>
-        <span><span className="identity-name">Observatório do Turismo</span><span className="identity-description">Santa Rita do Sapucaí</span></span>
+        <Image className="site-logo" src="/brand/observatorio.png" alt="Observatório do Turismo de Santa Rita do Sapucaí" width={840} height={288} sizes="(max-width: 767px) 180px, 210px" preload unoptimized />
         <span className="sr-only"> — página inicial</span>
       </Link>
       <p className="identity-purpose">Informação pública para<br /><strong>conhecer e planejar o turismo.</strong></p>

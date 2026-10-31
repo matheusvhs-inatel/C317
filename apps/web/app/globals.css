@@ -49,11 +49,9 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
 .institutional-bar-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; font-size: 0.75rem; }
 .institutional-bar-inner a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
 .institutional-state { color: #d1dde6; }
-.identity-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 23px; }
+.identity-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 18px; }
 .site-identity { display: inline-flex; align-items: center; gap: 14px; min-width: 0; }
-.identity-symbol { display: grid; place-items: center; width: 48px; height: 48px; flex-shrink: 0; background: var(--brand-gradient-readable); color: #fff; border-radius: 6px; }
-.identity-name { display: block; font-size: 1.4375rem; font-weight: 650; line-height: 1.25; letter-spacing: -.035em; }
-.identity-description { display: block; color: #5c5b78; font-size: 0.8125rem; margin-top: 4px; }
+.site-logo { display: block; width: 210px; height: auto; max-width: 100%; }
 .identity-purpose { text-align: right; font-size: 0.75rem; line-height: 1.6; color: #5c5b78; }
 .identity-purpose strong { font-weight: 500; color: #393453; }
 .navigation-row { border-block: 1px solid #e9e6f0; }
@@ -123,7 +121,18 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
 .about-prose p + p { margin-top: 16px; }
 .about-links { display: grid; align-content: start; gap: 0; border-top: 2px solid #24213f; }
 .about-links a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px; min-height: 56px; border-bottom: 1px solid #dedbea; color: #0a4aad; font-size: 0.875rem; font-weight: 500; }
-.site-footer { margin-top: 56px; background: #24213f; color: #d5e0e8; padding: 36px 0 22px; }
+.site-footer { margin-top: 56px; background: #fff; }
+.brand-strip { padding: 36px 0; }
+.brand-strip-titulo { font-size: 0.75rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: #5c5b78; }
+.brand-strip-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 28px 32px; margin-top: 24px; }
+.brand-strip-list li { display: flex; align-items: center; justify-content: center; min-width: 0; height: 112px; }
+.brand-logo { display: block; height: auto; max-width: 100%; }
+.logo-prefeitura { width: 200px; }
+.logo-smcelt { width: 71px; }
+.logo-comtur { width: 180px; }
+.logo-circuito { width: 92px; }
+.logo-minas { width: 140px; }
+.site-footer-body { background: #24213f; color: #d5e0e8; padding: 36px 0 22px; }
 .footer-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; }
 .footer-identity { display: flex; gap: 12px; align-items: center; color: #fff; }
 .footer-identity p { font-size: 1rem; font-weight: 600; }
@@ -139,17 +148,15 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
   .footer-main nav a:hover, .institutional-bar-inner a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .about-links a:hover { color: #1e1d32; }
 }
-@media (max-width: 1000px) { .identity-purpose { display: none; } .about-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: 32px; } }
+@media (max-width: 1000px) { .identity-purpose { display: none; } .about-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: 32px; } .brand-strip-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .portal-container { width: calc(100% - 32px); }
   .portal-main { padding-top: 24px; }
   .institutional-bar-inner { min-height: 32px; font-size: 0.75rem; }
   .institutional-bar-inner a { min-height: 32px; font-size: 0.75rem; }
   .institutional-state { display: none; }
-  .identity-row { padding-block: 20px; }
-  .identity-name { font-size: 1.1875rem; }
-  .identity-description { font-size: 0.75rem; }
-  .identity-symbol { width: 42px; height: 42px; }
+  .identity-row { padding-block: 16px; }
+  .site-logo { width: 180px; }
   .desktop-navigation { display: none; }
   .navigation-row { border-top: 0; }
   .mobile-navigation { display: block; position: fixed; inset: auto 0 0; z-index: 40; border-top: 1px solid #dedbea; background: #fff; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -180,9 +187,20 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
   .footer-main { flex-direction: column; gap: 20px; }
   .footer-main nav { gap: 0 20px; }
   .footer-bottom { gap: 8px; margin-top: 16px; }
-  .site-footer { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); margin-top: 36px; }
+  .site-footer { margin-top: 36px; }
+  .site-footer-body { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+  .brand-strip { padding: 20px 0; }
+  .brand-strip-list { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 16px; margin-top: 16px; }
+  .brand-strip-list li { height: 64px; grid-column: span 2; }
+  .brand-strip-list li:nth-last-child(2) { grid-column: 2 / span 2; }
+  .brand-strip-list li:last-child { grid-column: 4 / span 2; }
+  .logo-prefeitura { width: 100px; }
+  .logo-smcelt { width: 42px; }
+  .logo-comtur { width: 92px; }
+  .logo-circuito { width: 54px; }
+  .logo-minas { width: 76px; }
 }
-@media (max-width: 359px) { .indicator-grid { grid-template-columns: 1fr; } .indicator-label h3 { min-height: 0; } .indicator-value { min-height: 0; } .identity-name { font-size: 1.0625rem; } .identity-description { font-size: 0.75rem; } }
+@media (max-width: 359px) { .indicator-grid { grid-template-columns: 1fr; } .indicator-label h3 { min-height: 0; } .indicator-value { min-height: 0; } }
 @media (pointer: coarse) { .field-control, select, input, textarea { font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .animate-pulse { animation: none; } .transition-colors { transition: none; } }
 @media print { .institutional-bar, .navigation-row, .mobile-navigation, .export-actions, .site-footer { display: none; } html { background: #fff; } .portal-container { width: 100%; } .institutional-panel, .indicator-grid { break-inside: avoid; } }

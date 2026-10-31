@@ -174,6 +174,12 @@ Links desktop incluem ícone e nome explícito, com altura mínima de 52px; a se
 
 Séries anuais usam barras; demais séries usam área linear. A legenda identifica série e contagem de períodos. Eixos são discretos e valores formatados no padrão local. A tabela alternativa é expansível, com resumo acessível, cabeçalhos e números alinhados à direita. Fonte e última atualização encerram a leitura. Carregamento, vazio, erro e nova tentativa continuam componentes próprios.
 
+## Marcas institucionais
+
+As marcas fornecidas na pasta local `logo temp/` viraram derivados em `apps/web/public/brand/`: `observatorio.png` (de `Observatório do Turismo/Logo_OT_preto.png`, usado no cabeçalho como link para a página inicial), `prefeitura.png` (de `Logos em PNG/Prancheta 6.png`), `smcelt.png` (de `SMCELT/Logo_SMCELT_principal_semfundo.png`), `comtur.png` (de `COMTUR/Logo_COMTUR_2025_principal.png`), `circuito-mantiqueira.png` (de `CTCM/Circuito.png`) e `minas-gerais.png` (de `Minas Gerais/marcaminas.png`), estes cinco na faixa “APOIO:” do rodapé, acima do bloco navy.
+
+Os derivados apenas apararam as margens transparentes e reduziram para resolução prática de retina, sem deformar, recortar o desenho ou alterar cores; a cópia da Prefeitura removeu ainda um artefato de exportação isolado, distante da marca. Os originais permanecem intactos. A faixa institucional só identifica as marcas enviadas, sem links nem alegação de patrocínio ou homologação; não existe logo do Inatel no pacote.
+
 ## Do's and Don'ts
 
 ### Do:
