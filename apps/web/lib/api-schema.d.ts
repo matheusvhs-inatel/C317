@@ -466,15 +466,15 @@ export interface components {
                 [key: string]: unknown;
             };
             /**
-             * Retirado
+             * Removed
              * @default false
              */
-            retirado: boolean;
+            removed: boolean;
             /**
-             * Excluido
+             * Deleted
              * @default false
              */
-            excluido: boolean;
+            deleted: boolean;
         };
         /** ExecucaoPipeline */
         ExecucaoPipeline: {

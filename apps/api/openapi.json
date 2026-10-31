@@ -1523,14 +1523,14 @@
             "type": "object",
             "title": "Detalhe"
           },
-          "retirado": {
+          "removed": {
             "type": "boolean",
-            "title": "Retirado",
+            "title": "Removed",
             "default": false
           },
-          "excluido": {
+          "deleted": {
             "type": "boolean",
-            "title": "Excluido",
+            "title": "Deleted",
             "default": false
           }
         },

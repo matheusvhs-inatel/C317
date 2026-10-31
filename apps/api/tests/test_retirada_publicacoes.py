@@ -43,7 +43,7 @@ def test_retira_sem_apagar_origem_e_impede_repeticao(api, monkeypatch, entidade)
         assert evento.entidade_id == str(item_id)
         assert evento.usuario_id == 2
     eventos = client.get(URL, headers=headers).json()["itens"]
-    assert eventos[0]["retirado"] is True
+    assert eventos[0]["removed"] is True
     assert client.post(f"{URL}/{entidade}/{item_id}/retirar", headers=headers).status_code == 409
 
 

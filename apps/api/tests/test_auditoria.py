@@ -101,7 +101,7 @@ def test_lista_do_mais_recente_ao_mais_antigo_com_autor(api_auditoria, papel):
     assert publicacao["autor"] is None
     assert publicacao["detalhe"] == {"uploads": [10], "linhas": 3}
     assert pedido["autor"] == {"nome": "Gestor admin", "email": "admin@example.org"}
-    assert set(pedido) == {"id", "ocorrido_em", "acao", "entidade", "entidade_id", "autor", "detalhe", "retirado", "excluido"}
+    assert set(pedido) == {"id", "ocorrido_em", "acao", "entidade", "entidade_id", "autor", "detalhe", "removed", "deleted"}
 
 
 def test_filtra_por_entidade(api_auditoria):
@@ -116,10 +116,10 @@ def test_marca_eventos_do_item_excluido(api_auditoria):
     client, headers = api_auditoria
     pagina = client.get(URL, params={"entidade": "upload"}, headers=headers["admin"]).json()
     recebimento = next(e for e in pagina["itens"] if e["acao"] == "recebeu")
-    assert recebimento["excluido"] is True
-    assert recebimento["retirado"] is False
+    assert recebimento["deleted"] is True
+    assert recebimento["removed"] is False
     relatorio = client.get(URL, params={"entidade": "relatorio"}, headers=headers["admin"]).json()
-    assert all(e["excluido"] is False for e in relatorio["itens"])
+    assert all(e["deleted"] is False for e in relatorio["itens"])
 
 
 def test_nao_expoe_detalhes_de_rejeicao_na_trilha(api_auditoria):

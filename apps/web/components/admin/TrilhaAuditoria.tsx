@@ -153,7 +153,7 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
                     </td>
                     <td className="min-w-64 py-2 break-words text-on-surface-variant">{resumirDetalhe(evento.detalhe)}</td>
                     <td className="py-2">
-                      {(evento.entidade === "upload" || evento.entidade === "relatorio") && evento.acao !== "excluiu" && evento.acao !== "retirou" && !evento.retirado && !evento.excluido && (
+                      {(evento.entidade === "upload" || evento.entidade === "relatorio") && evento.acao !== "excluiu" && evento.acao !== "retirou" && !evento.removed && !evento.deleted && (
                         <button type="button" disabled={removendo} onClick={() => retirar(evento)} className={botao} aria-label={`Remover ${evento.entidade} ${evento.entidade_id} do portal`}>Remover do portal</button>
                       )}
                     </td>
