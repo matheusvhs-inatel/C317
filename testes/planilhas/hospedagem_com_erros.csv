@@ -1,0 +1,7 @@
+periodo;cnpj;estabelecimento;leitos;ocupacao_pct
+2026-11;11.222.333/0001-81;Pousada Teste Vale;18;64,5
+2026-13;44.555.666/0001-09;Hotel Teste da Serra;52;71
+2026-11;123;Estabelecimento CNPJ Curto;30;50
+2026-11;99.888.777/0001-55;Pousada Sem Leitos;;40
+2026-11;66.777.888/0001-44;Hotel Ocupacao Alta;25;120
+2026-11;55.444.333/0001-22;Pousada Ocupacao Texto;20;abc
