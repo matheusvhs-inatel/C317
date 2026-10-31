@@ -625,6 +625,95 @@
         }
       }
     },
+    "/api/v1/admin/auditoria/publicar": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publicar Agora",
+        "description": "Solicita uma publicação completa, inclusive PDFs já recebidos.",
+        "operationId": "publicar_agora_api_v1_admin_auditoria_publicar_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPublicacao"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/auditoria/{entidade}/{item_id}/retirar": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirar Publicacao",
+        "description": "Retira o conteúdo na próxima publicação, preservando arquivos e histórico.",
+        "operationId": "retirar_publicacao_api_v1_admin_auditoria__entidade___item_id__retirar_post",
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entidade",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "upload",
+                "relatorio"
+              ],
+              "type": "string",
+              "title": "Entidade"
+            }
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoPublicacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/uploads": {
       "get": {
         "tags": [
@@ -1433,6 +1522,11 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Detalhe"
+          },
+          "retirado": {
+            "type": "boolean",
+            "title": "Retirado",
+            "default": false
           }
         },
         "type": "object",
@@ -1851,6 +1945,28 @@
         ],
         "title": "RelatorioRecebido",
         "description": "Recebimento confirmado; a publicação pública é assíncrona pelo publisher."
+      },
+      "ResultadoPublicacao": {
+        "properties": {
+          "modo": {
+            "type": "string",
+            "enum": [
+              "workflow_dispatch",
+              "cron"
+            ],
+            "title": "Modo"
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "modo",
+          "mensagem"
+        ],
+        "title": "ResultadoPublicacao"
       },
       "ResumoCard": {
         "properties": {

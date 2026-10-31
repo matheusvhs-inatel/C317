@@ -27,9 +27,13 @@ def listar(
     try:
         total = db.scalar(select(func.count()).select_from(Auditoria).where(*filtro))
         linhas = db.execute(consulta).all()
+        retiradas = set(db.execute(select(Auditoria.entidade, Auditoria.entidade_id).where(Auditoria.acao == "retirou")).all())
     except SQLAlchemyError:
         raise HTTPException(503, "Não foi possível consultar a auditoria") from None
-    return PaginaAuditoria(total=total, itens=[_build_event(*linha) for linha in linhas])
+    itens = [_build_event(*linha) for linha in linhas]
+    for item in itens:
+        item.retirado = (item.entidade, item.entidade_id) in retiradas
+    return PaginaAuditoria(total=total, itens=itens)
 
 
 def _build_event(evento: Auditoria, nome: str | None, email: str | None) -> EventoAuditoria:

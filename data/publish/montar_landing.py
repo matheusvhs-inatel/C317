@@ -68,6 +68,17 @@ def _listar(base: str, bucket: str, chave: str, pasta: str) -> list[dict]:
         offset += PAGINA
 
 
+def ler_retirados() -> set[str]:
+    dsn = os.environ.get("DATABASE_URL")
+    if not dsn:
+        raise RuntimeError("DATABASE_URL é necessário para respeitar as retiradas de dados")
+    import psycopg
+    with psycopg.connect(dsn, sslmode="require", connect_timeout=20) as db:
+        return {r[0] for r in db.execute(
+            "SELECT entidade_id FROM app.auditoria WHERE entidade = 'upload' AND acao = 'retirou'"
+        )}
+
+
 def baixar_uploads(destino: Path) -> int:
     base = os.environ.get("SUPABASE_URL", "").rstrip("/")
     if not base:
@@ -79,11 +90,14 @@ def baixar_uploads(destino: Path) -> int:
     bucket = quote(os.environ.get("SUPABASE_STORAGE_BUCKET", "c317"), safe="")
     prefixo = os.environ.get("STORAGE_LANDING_PREFIX", "landing/").strip("/")
 
+    retirados = ler_retirados()
     total = 0
     for tipo in TIPOS:
         pasta = f"{prefixo}/{tipo}"
         # Entradas sem id são subpastas; só arquivos .csv entram na landing.
         for item in (i for i in _listar(base, bucket, chave, pasta) if i.get("id") and i["name"].endswith(".csv")):
+            if item["name"].split("__", 1)[0] in retirados:
+                continue
             caminho = quote(f"{pasta}/{item['name']}", safe="/")
             conteudo = _storage("GET", f"{base}/storage/v1/object/{bucket}/{caminho}", chave)
             (destino / tipo).mkdir(parents=True, exist_ok=True)

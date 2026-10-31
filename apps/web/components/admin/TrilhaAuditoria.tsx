@@ -1,5 +1,6 @@
 "use client";
 
+import { PublicarAgora } from "@/components/admin/PublicarAgora";
 import { useEffect, useState } from "react";
 import { Carregando, Erro, Vazio } from "@/components/dashboard/Estados";
 import type { AuditoriaApi, EntidadeAuditada, EventoAuditoria, PaginaAuditoria } from "@/lib/admin/auditoria";
@@ -14,6 +15,7 @@ const FILTROS: { valor: EntidadeAuditada | ""; rotulo: string }[] = [
 ];
 
 const ACOES: Record<string, string> = {
+  retirou: "Solicitou retirada",
   recebeu: "Recebeu",
   solicitou_publicacao: "Solicitou publicação",
   publicou: "Publicou",
@@ -47,6 +49,23 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
   const [estado, setEstado] = useState<
     { status: "carregando" } | { status: "erro"; mensagem: string } | { status: "ok"; pagina: PaginaAuditoria }
   >({ status: "carregando" });
+
+  const [removendo, setRemovendo] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [erroAcao, setErroAcao] = useState("");
+  async function retirar(evento: EventoAuditoria) {
+    if (removendo || (evento.entidade !== "upload" && evento.entidade !== "relatorio")) return;
+    if (!window.confirm(`Remover ${evento.entidade === "upload" ? "os dados da planilha" : "o relatório"} #${evento.entidade_id} do portal? O histórico será preservado. A retirada será aplicada ao concluir o processamento.`)) return;
+    setRemovendo(true);
+    setAviso("");
+    setErroAcao("");
+    try {
+      const resposta = await api.retirar(evento.entidade, evento.entidade_id);
+      setAviso(resposta.mensagem);
+      setTentativa(t => t + 1);
+    } catch (falha) { setErroAcao(falha instanceof Error ? falha.message : "Não foi possível solicitar a retirada."); }
+    finally { setRemovendo(false); }
+  }
 
   const [tentativa, setTentativa] = useState(0);
 
@@ -89,6 +108,9 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
         </label>
       </div>
 
+      <PublicarAgora publicar={api.publicar} />
+      {aviso && <p role="status" className="mt-4">{aviso}</p>}
+      {erroAcao && <p role="alert" className="mt-4">{erroAcao}</p>}
       <div className="mt-4">
         {estado.status === "carregando" ? (
           <Carregando rotulo="Carregando auditoria" className="h-48" />
@@ -108,6 +130,7 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
                   <th scope="col" className="py-2 pr-4 font-semibold">Ação</th>
                   <th scope="col" className="py-2 pr-4 font-semibold">Item</th>
                   <th scope="col" className="py-2 font-semibold">Detalhes</th>
+                  <th scope="col" className="py-2 font-semibold">Remoção</th>
                 </tr>
               </thead>
               <tbody>
@@ -129,6 +152,11 @@ export function TrilhaAuditoria({ api }: { api: AuditoriaApi }) {
                       {ENTIDADES[evento.entidade] ?? evento.entidade} {evento.entidade_id}
                     </td>
                     <td className="min-w-64 py-2 break-words text-on-surface-variant">{resumirDetalhe(evento.detalhe)}</td>
+                    <td className="py-2">
+                      {(evento.entidade === "upload" || evento.entidade === "relatorio") && evento.acao !== "excluiu" && evento.acao !== "retirou" && !evento.retirado && (
+                        <button type="button" disabled={removendo} onClick={() => retirar(evento)} className={botao} aria-label={`Remover ${evento.entidade} ${evento.entidade_id} do portal`}>Remover do portal</button>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

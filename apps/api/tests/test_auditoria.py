@@ -99,7 +99,7 @@ def test_lista_do_mais_recente_ao_mais_antigo_com_autor(api_auditoria, papel):
     assert publicacao["autor"] is None
     assert publicacao["detalhe"] == {"uploads": [10], "linhas": 3}
     assert pedido["autor"] == {"nome": "Gestor admin", "email": "admin@example.org"}
-    assert set(pedido) == {"id", "ocorrido_em", "acao", "entidade", "entidade_id", "autor", "detalhe"}
+    assert set(pedido) == {"id", "ocorrido_em", "acao", "entidade", "entidade_id", "autor", "detalhe", "retirado"}
 
 
 def test_filtra_por_entidade(api_auditoria):

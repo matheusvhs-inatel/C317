@@ -202,3 +202,12 @@ CREATE INDEX ON app.upload (status, enviado_em DESC);
 Sem FK, e-mail ou IP em claro. A janela vencida é eliminada no próximo login. A API precisa de
 SELECT/INSERT/UPDATE/DELETE nesta tabela; os privilégios efetivos de produção ficam na #104.
 Não há relação com serving nem entrada desse estado no plano analítico.
+
+## Retirada de conteúdo publicado
+
+O evento `app.auditoria.acao = 'retirou'`, associado a `upload` ou `relatorio` e ao seu
+`entidade_id`, funciona como marca permanente de retirada da publicação. Não há migração
+nem exclusão física: o registro de origem e o arquivo são preservados. O pipeline consulta
+esses eventos antes de baixar planilhas e antes de espelhar relatórios. A API continua sem
+escrita em `serving`. A auditoria informa `retirado` para impedir novas solicitações do
+mesmo item no painel.

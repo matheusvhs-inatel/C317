@@ -23,6 +23,7 @@ class EventoAuditoria(BaseModel):
     entidade_id: str
     autor: Autor | None
     detalhe: dict[str, Any]
+    retirado: bool = False
 
 
 class PaginaAuditoria(BaseModel):

@@ -482,7 +482,8 @@ class RespostaStub:
         return False
 
 
-def test_disparo_monta_requisicao_assinada_e_aceita_so_204(monkeypatch):
+@pytest.mark.parametrize("upload_id, esperado", [(42, "42"), (None, "")])
+def test_disparo_monta_requisicao_assinada_e_aceita_so_204(monkeypatch, upload_id, esperado):
     captura = {}
 
     def urlopen_stub(requisicao, timeout=None):
@@ -498,7 +499,7 @@ def test_disparo_monta_requisicao_assinada_e_aceita_so_204(monkeypatch):
     monkeypatch.setattr(settings, "gh_dispatch_workflow", "pipeline.yml")
     monkeypatch.setattr(settings, "gh_dispatch_ref", "main")
 
-    github_actions.disparar(42)
+    github_actions.disparar(upload_id)
 
     req = captura["requisicao"]
     assert req.full_url == (
@@ -510,7 +511,7 @@ def test_disparo_monta_requisicao_assinada_e_aceita_so_204(monkeypatch):
     assert req.get_header("Accept") == "application/vnd.github+json"
     assert req.get_header("X-github-api-version") == "2022-11-28"
     assert req.get_header("Content-type") == "application/json"
-    assert json.loads(req.data) == {"ref": "main", "inputs": {"upload_id": "42"}}
+    assert json.loads(req.data) == {"ref": "main", "inputs": {"upload_id": esperado}}
     assert captura["timeout"] == 10
 
 

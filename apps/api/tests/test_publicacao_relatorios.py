@@ -673,3 +673,62 @@ def test_dispatch_depois_do_cron_nao_cria_segunda_execucao(api_pg, gold):
         assert db.execute(
             "SELECT status FROM app.execucao_pipeline WHERE id = %s", (pendente,)
         ).fetchone() == ("sucesso",)
+
+
+def test_retirada_pdf_pelo_painel_preserva_origem_e_atualiza_portal(
+    api_pg, pdf_valido, gold, monkeypatch
+):
+    from services import github_actions
+
+    client, dsn, headers, storage = api_pg
+    chamadas = []
+    monkeypatch.setattr(github_actions, "disparar", chamadas.append)
+    dados, versao = gold
+    recebido = enviar(api_pg, pdf_valido)
+    assert recebido.status_code == 201
+    item_id = recebido.json()["id"]
+    assert client.post("/api/v1/admin/auditoria/publicar", headers=headers).status_code == 202
+    publicar.publicar(dsn, dados, versao, False)
+    assert len(client.get("/api/v1/relatorios").json()) == 1
+    resposta = client.post(
+        f"/api/v1/admin/auditoria/relatorio/{item_id}/retirar", headers=headers
+    )
+    assert resposta.status_code == 202, resposta.text
+    # A solicitação não modifica serving; só a promoção do publisher retira o PDF.
+    assert len(client.get("/api/v1/relatorios").json()) == 1
+    assert publicar.publicar(dsn, dados, versao, False)
+    assert client.get("/api/v1/relatorios").json() == []
+    assert client.get(f"/api/v1/relatorios/{item_id}/download").status_code == 404
+    with psycopg.connect(dsn) as db:
+        caminho = db.execute("SELECT url_pdf FROM app.relatorio WHERE id = %s", (item_id,)).fetchone()[0]
+        assert caminho in storage.objetos
+        assert db.execute("SELECT count(*) FROM app.auditoria WHERE acao = 'retirou'").fetchone()[0] == 1
+    assert chamadas == [None, None]
+    assert publicar.publicar(dsn, dados, versao, False) is False
+
+
+def test_retirada_planilha_filtra_landing_usando_postgres(api_pg, monkeypatch, tmp_path):
+    import montar_landing
+    from services import github_actions
+
+    client, dsn, headers, _ = api_pg
+    monkeypatch.setattr(github_actions, "disparar", lambda _: None)
+    resposta = client.post(
+        "/api/v1/admin/uploads", headers=headers, data={"tipo_dado": "fluxo"},
+        files={"arquivo": ("fluxo.csv", b"periodo;visitantes\n2026-01;10\n")},
+    )
+    assert resposta.status_code == 201
+    item_id = resposta.json()["id"]
+    with psycopg.connect(dsn) as db:
+        db.execute("UPDATE app.upload SET status='publicado' WHERE id=%s", (item_id,))
+    resposta = client.post(f"/api/v1/admin/auditoria/upload/{item_id}/retirar", headers=headers)
+    assert resposta.status_code == 202, resposta.text
+    monkeypatch.setenv("DATABASE_URL", dsn)
+    assert str(item_id) in montar_landing.ler_retirados()
+    monkeypatch.setattr(montar_landing, "_listar", lambda *args: [
+        {"id": "arquivo", "name": f"{item_id}__fluxo.csv"}
+    ])
+    monkeypatch.setattr(montar_landing, "_storage", lambda *args: pytest.fail("Tentou baixar planilha retirada"))
+    assert montar_landing.baixar_uploads(tmp_path) == 0
+    with psycopg.connect(dsn) as db:
+        assert db.execute("SELECT status FROM app.upload WHERE id=%s", (item_id,)).fetchone()[0] == "publicado"
