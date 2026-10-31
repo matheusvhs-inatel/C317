@@ -23,7 +23,7 @@ histórico se perde entre mudanças de gestão.
 
 | Serviço | URL | Hospedagem |
 |---|---|---|
-| Portal (front) | <https://observatorio-turismo-srs.vercel.app> | Vercel (Hobby) — `apps/web` |
+| Portal (front) | <https://c317.mth.eus> (alias de <https://observatorio-turismo-srs.vercel.app>) | Vercel (Hobby) — `apps/web` |
 | API | <https://observatorio-turismo-api.onrender.com> · [`/docs`](https://observatorio-turismo-api.onrender.com/docs) · [`/health`](https://observatorio-turismo-api.onrender.com/health) | Render (free, Docker) — `apps/api` |
 
 Os dois publicam sozinhos a cada merge na `main`. O workflow
@@ -37,7 +37,7 @@ Render não hibernar e falha (com e-mail do GitHub) se a API, o banco ou o front
 [`render.yaml`](render.yaml) cria o serviço e pede os valores secretos:
 
 - `DATABASE_URL`: a mesma URL do pooler do Supabase usada no secret do GitHub;
-- `CORS_ORIGINS`: JSON com a URL de produção do front, ex. `["https://<projeto>.vercel.app"]`;
+- `CORS_ORIGINS`: JSON com a URL de produção do front, ex. `["https://c317.mth.eus"]`;
 - `CORS_ORIGIN_REGEX` (opcional): libera os previews da Vercel, ex.
   `^https://<projeto>-[a-z0-9-]+\.vercel\.app$`;
 - `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`: download dos PDFs de relatórios.
