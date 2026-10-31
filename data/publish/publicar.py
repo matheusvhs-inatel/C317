@@ -114,7 +114,10 @@ def publicar(
             if contagem is None:
                 raise RuntimeError("Contagem de linhas obrigatória para registrar a publicação")
             upload_id = bloquear_execucao(cur, execucao_id, contagem)
-        cur.execute(f"SELECT {', '.join(COLUNAS_RELATORIO)}, publicado_por FROM app.relatorio ORDER BY id")
+        cur.execute(f"""SELECT {', '.join(COLUNAS_RELATORIO)}, publicado_por FROM app.relatorio WHERE NOT EXISTS (
+            SELECT 1 FROM app.auditoria a WHERE a.entidade = 'relatorio'
+            AND a.entidade_id = app.relatorio.id::text AND a.acao = 'retirou'
+        ) ORDER BY id""")
         origem_relatorios = cur.fetchall()
         relatorios = [linha[:-1] for linha in origem_relatorios]
         autores = {linha[0]: linha[-1] for linha in origem_relatorios}

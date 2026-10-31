@@ -98,3 +98,18 @@ Relações do diagrama:
 **Por que este caso de uso importa para a arquitetura:** como `serving.serie` está em formato longo,
 um indicador novo é uma linha em `serving.indicador` + o cálculo no gold — **sem alterar API nem
 front-end**. É o que evita mudança brusca de estrutura depois do M3.
+
+## Publicação imediata e retirada pelo painel
+
+O botão **Publicar agora**, em Relatórios e Auditoria, solicita uma execução completa do
+pipeline por `workflow_dispatch`, inclusive para PDFs já recebidos. A confirmação indica
+solicitação aceita, e não conclusão: o resultado aparece em Execuções. Se o disparo falhar,
+o painel informa explicitamente o fallback para o cron.
+
+Na Auditoria, **Remover do portal** solicita a retirada de uma planilha ou relatório, com
+confirmação do item. A ação registra `retirou` em `app.auditoria`, sem apagar arquivos,
+cadastros ou eventos anteriores, e dispara uma nova publicação. O pipeline exclui esses
+uploads da montagem da landing e esses PDFs do espelho público. A retirada só se torna
+pública após uma execução bem-sucedida; falhas preservam a versão anterior. Não é possível
+retirar durante uma execução ativa. Para dados, o cálculo é refeito com as demais fontes:
+um valor anterior ou simulado pode voltar a aparecer no lugar da contribuição retirada.

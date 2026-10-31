@@ -111,7 +111,7 @@ export function PublicarRelatorio({ api }: { api: RelatoriosAdminApi }) {
       {erro ? <p ref={alertaRef} tabIndex={-1} role="alert" className="mt-4 rounded-lg bg-error-container p-4 text-on-surface">{erro}</p> : null}
       {recebido !== null ? (
         <p role="status" className="mt-4 rounded-lg bg-surface-low p-4">
-          Relatório #{recebido} recebido. Aguarde a publicação pelo pipeline e{" "}
+          Relatório #{recebido} recebido. Clique em Publicar agora abaixo para iniciar a atualização e{" "}
           <Link href="/relatorios" className="font-semibold text-primary underline">confira a listagem pública</Link>.
         </p>
       ) : null}

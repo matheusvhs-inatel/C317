@@ -207,6 +207,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/auditoria/publicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publicar Agora
+         * @description Solicita uma publicação completa, inclusive PDFs já recebidos.
+         */
+        post: operations["publicar_agora_api_v1_admin_auditoria_publicar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auditoria/{entidade}/{item_id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirar Publicacao
+         * @description Retira o conteúdo na próxima publicação, preservando arquivos e histórico.
+         */
+        post: operations["retirar_publicacao_api_v1_admin_auditoria__entidade___item_id__retirar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/uploads": {
         parameters: {
             query?: never;
@@ -425,6 +465,16 @@ export interface components {
             detalhe: {
                 [key: string]: unknown;
             };
+            /**
+             * Removed
+             * @default false
+             */
+            removed: boolean;
+            /**
+             * Deleted
+             * @default false
+             */
+            deleted: boolean;
         };
         /** ExecucaoPipeline */
         ExecucaoPipeline: {
@@ -583,6 +633,16 @@ export interface components {
         RelatorioRecebido: {
             /** Id */
             id: number;
+        };
+        /** ResultadoPublicacao */
+        ResultadoPublicacao: {
+            /**
+             * Modo
+             * @enum {string}
+             */
+            modo: "workflow_dispatch" | "cron";
+            /** Mensagem */
+            mensagem: string;
         };
         /**
          * ResumoCard
@@ -1125,6 +1185,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErroAutenticacao"];
+                };
+            };
+        };
+    };
+    publicar_agora_api_v1_admin_auditoria_publicar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoPublicacao"];
+                };
+            };
+        };
+    };
+    retirar_publicacao_api_v1_admin_auditoria__entidade___item_id__retirar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entidade: "upload" | "relatorio";
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultadoPublicacao"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

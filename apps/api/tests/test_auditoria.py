@@ -52,6 +52,7 @@ def api_auditoria(monkeypatch):
             (1, "solicitou_publicacao", "upload", "10", {"execucao_id": 5}),
             (None, "publicou", "versao", "20261001-abc", {"uploads": [10], "linhas": 3}),
             (None, "publicou", "relatorio", "1", {"versao": "20261001-abc"}),
+            (1, "excluiu", "upload", "10", {"nome_arquivo": "fluxo.csv", "tipo_dado": "fluxo", "sha256": "ab12cd34"}),
         ]
         for minuto, (usuario_id, acao, entidade, entidade_id, detalhe) in enumerate(eventos):
             db.add(
@@ -86,27 +87,39 @@ def test_lista_do_mais_recente_ao_mais_antigo_com_autor(api_auditoria, papel):
     assert resposta.status_code == 200
     assert resposta.headers["Cache-Control"] == "no-store"
     pagina = resposta.json()
-    assert pagina["total"] == 5
+    assert pagina["total"] == 6
     assert [(e["acao"], e["entidade"]) for e in pagina["itens"]] == [
+        ("excluiu", "upload"),
         ("publicou", "relatorio"),
         ("publicou", "versao"),
         ("solicitou_publicacao", "upload"),
         ("recebeu", "upload"),
         ("recebeu", "relatorio"),
     ]
-    publicacao, pedido = pagina["itens"][1], pagina["itens"][2]
+    publicacao, pedido = pagina["itens"][2], pagina["itens"][3]
     # Publicação feita pelo pipeline não tem autor; o pedido tem quem pediu.
     assert publicacao["autor"] is None
     assert publicacao["detalhe"] == {"uploads": [10], "linhas": 3}
     assert pedido["autor"] == {"nome": "Gestor admin", "email": "admin@example.org"}
-    assert set(pedido) == {"id", "ocorrido_em", "acao", "entidade", "entidade_id", "autor", "detalhe"}
+    assert set(pedido) == {"id", "ocorrido_em", "acao", "entidade", "entidade_id", "autor", "detalhe", "removed", "deleted"}
 
 
 def test_filtra_por_entidade(api_auditoria):
     client, headers = api_auditoria
     pagina = client.get(URL, params={"entidade": "upload"}, headers=headers["editor"]).json()
-    assert pagina["total"] == 2
+    assert pagina["total"] == 3
     assert {e["entidade_id"] for e in pagina["itens"]} == {"10"}
+
+
+def test_marca_eventos_do_item_excluido(api_auditoria):
+    """Eventos antigos de um upload excluído não podem oferecer retirada (registro não existe)."""
+    client, headers = api_auditoria
+    pagina = client.get(URL, params={"entidade": "upload"}, headers=headers["admin"]).json()
+    recebimento = next(e for e in pagina["itens"] if e["acao"] == "recebeu")
+    assert recebimento["deleted"] is True
+    assert recebimento["removed"] is False
+    relatorio = client.get(URL, params={"entidade": "relatorio"}, headers=headers["admin"]).json()
+    assert all(e["deleted"] is False for e in relatorio["itens"])
 
 
 def test_nao_expoe_detalhes_de_rejeicao_na_trilha(api_auditoria):
@@ -120,7 +133,7 @@ def test_pagina_com_limite_e_deslocamento(api_auditoria):
     client, headers = api_auditoria
     primeira = client.get(URL, params={"limite": 2}, headers=headers["admin"]).json()
     segunda = client.get(URL, params={"limite": 2, "deslocamento": 2}, headers=headers["admin"]).json()
-    assert primeira["total"] == segunda["total"] == 5
+    assert primeira["total"] == segunda["total"] == 6
     ids = [e["id"] for e in primeira["itens"] + segunda["itens"]]
     assert len(ids) == len(set(ids)) == 4
 

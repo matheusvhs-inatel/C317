@@ -45,6 +45,7 @@ def storage_falso(arquivos: dict[str, bytes]):
 
 @pytest.mark.parametrize("quantidade", [1, 1000, 1001, 2500])
 def test_baixa_todas_as_paginas(tmp_path, monkeypatch, quantidade):
+    monkeypatch.setattr(montar_landing, "ler_retirados", lambda: set())
     arquivos = {f"landing/hospedagem/{i:05d}__planilha.csv": b"periodo\n2025-01\n" for i in range(quantidade)}
     url, servidor = storage_falso(arquivos)
     monkeypatch.setenv("SUPABASE_URL", url)
@@ -62,4 +63,15 @@ def test_baixa_todas_as_paginas(tmp_path, monkeypatch, quantidade):
 
 def test_sem_storage_configurado_usa_so_os_simulados(tmp_path, monkeypatch):
     monkeypatch.delenv("SUPABASE_URL", raising=False)
+    assert montar_landing.baixar_uploads(tmp_path) == 0
+
+
+def test_nao_baixa_planilha_retirada(tmp_path, monkeypatch):
+    monkeypatch.setenv("SUPABASE_URL", "https://storage.example")
+    monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", "teste")
+    monkeypatch.setattr(montar_landing, "ler_retirados", lambda: {"12"})
+    monkeypatch.setattr(montar_landing, "_listar", lambda *args: [
+        {"id": "obj", "name": "12__planilha.csv"}
+    ])
+    monkeypatch.setattr(montar_landing, "_storage", lambda *args: pytest.fail("Baixou arquivo retirado"))
     assert montar_landing.baixar_uploads(tmp_path) == 0

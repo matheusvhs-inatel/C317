@@ -30,7 +30,7 @@ _opener = build_opener(_SemRedirecionamento)
 urlopen = _opener.open
 
 
-def disparar(upload_id: int) -> None:
+def disparar(upload_id: int | None) -> None:
     """Cria um workflow_dispatch do pipeline para o upload. Só HTTP 204 é sucesso."""
     token = settings.gh_dispatch_token.get_secret_value()
     if not token:
@@ -44,7 +44,7 @@ def disparar(upload_id: int) -> None:
         f"/actions/workflows/{workflow}/dispatches"
     )
     corpo = json.dumps(
-        {"ref": settings.gh_dispatch_ref, "inputs": {"upload_id": str(upload_id)}}
+        {"ref": settings.gh_dispatch_ref, "inputs": {"upload_id": str(upload_id) if upload_id is not None else ""}}
     ).encode()
     requisicao = Request(
         url,
