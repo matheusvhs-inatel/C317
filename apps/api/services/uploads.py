@@ -5,7 +5,7 @@ import logging
 from datetime import UTC, datetime
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -303,3 +303,86 @@ def publicar(db: Session, usuario: Usuario, upload_id: int) -> PublicacaoEnfilei
         modo="workflow_dispatch",
         mensagem=MENSAGEM_DISPATCH,
     )
+
+
+def excluir(db: Session, usuario: Usuario, upload_id: int) -> None:
+    """Descarta um envio pendente: some da lista e a planilha sai da landing.
+
+    Só uploads ainda não processados (`rascunho`/`em_revisao`) e sem execução ativa
+    podem ser excluídos — `publicado` e `rejeitado` são histórico do pipeline. O
+    objeto sai do Storage ANTES do commit: se a remoção falhar, nada muda e o envio
+    pode ser excluído de novo; o contrário deixaria uma planilha órfã na landing que
+    o cron publicaria mesmo depois do descarte. A auditoria fica: `entidade_id` é
+    texto e sobrevive à remoção da linha.
+    """
+    try:
+        # O bloqueio da linha serializa a exclusão contra publicações concorrentes.
+        upload = db.scalar(
+            select(Upload).where(Upload.id == upload_id).with_for_update()
+        )
+        if upload is None:
+            raise HTTPException(404, "Upload não encontrado")
+        if upload.status not in ("rascunho", "em_revisao"):
+            raise HTTPException(
+                409, "O upload já foi processado e não pode ser excluído"
+            )
+        ativa = db.scalar(
+            select(ExecucaoPipeline.id)
+            .where(
+                ExecucaoPipeline.upload_id == upload_id,
+                ExecucaoPipeline.status.in_(STATUS_ATIVOS),
+            )
+            .limit(1)
+        )
+        if ativa is not None:
+            raise HTTPException(
+                409, "Já existe uma execução em andamento para este upload"
+            )
+    except HTTPException:
+        raise
+    except SQLAlchemyError:
+        db.rollback()
+        raise HTTPException(503, "Não foi possível consultar o upload") from None
+
+    caminho = upload.caminho_landing
+    try:
+        storage.remover_objeto(caminho)
+    except storage.StorageError:
+        raise HTTPException(
+            502, "Não foi possível remover a planilha do armazenamento"
+        ) from None
+
+    try:
+        db.add(
+            Auditoria(
+                usuario_id=usuario.id,
+                acao="excluiu",
+                entidade="upload",
+                entidade_id=str(upload_id),
+                detalhe={
+                    "nome_arquivo": upload.nome_arquivo,
+                    "tipo_dado": upload.tipo_dado,
+                    "sha256": upload.hash_sha256,
+                },
+            )
+        )
+        # Execuções de um upload pendente são sempre terminais: ativas foram
+        # bloqueadas acima. Saem junto com a linha por causa da FK.
+        db.execute(
+            delete(ExecucaoPipeline).where(ExecucaoPipeline.upload_id == upload_id)
+        )
+        db.delete(upload)
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        # A planilha já saiu do Storage. Se o commit foi aplicado antes da queda,
+        # está tudo certo; se não foi, o registro sem arquivo continua excluível —
+        # remover um objeto inexistente não é erro.
+        logger.error(
+            "Confirmação da exclusão incerta; confira o upload %s e o objeto %s",
+            upload_id,
+            caminho,
+        )
+        raise HTTPException(
+            503, "Não foi possível confirmar a exclusão do upload"
+        ) from None

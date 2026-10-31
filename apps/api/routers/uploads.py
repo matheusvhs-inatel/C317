@@ -126,3 +126,28 @@ def publicar(
     """Enfileira a execução do pipeline para o upload; a publicação é assíncrona."""
     resposta.headers["Cache-Control"] = "no-store"
     return uploads.publicar(db, usuario, upload_id)
+
+
+@router.delete(
+    "/{upload_id}",
+    status_code=204,
+    responses={
+        codigo: {"model": ErroAutenticacao, "description": descricao}
+        for codigo, descricao in {
+            **ERROS_SESSAO,
+            404: "Upload não encontrado",
+            409: "Upload já processado ou com execução em andamento",
+            502: "Falha no Storage",
+            503: "Serviço indisponível",
+        }.items()
+    },
+)
+def excluir(
+    resposta: Response,
+    usuario: Annotated[Usuario, Depends(exigir_editor)],
+    db: Annotated[Session, Depends(get_db)],
+    upload_id: Annotated[int, Path(gt=0, le=9223372036854775807)],
+):
+    """Descarta um envio pendente: apaga o registro e a planilha da landing."""
+    resposta.headers["Cache-Control"] = "no-store"
+    uploads.excluir(db, usuario, upload_id)
