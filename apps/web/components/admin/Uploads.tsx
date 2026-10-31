@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ApiError } from "@/lib/api";
@@ -10,6 +11,7 @@ const STATUS = { rascunho: "Rascunho", em_revisao: "Em revisão", publicado: "Pu
 const campo = "min-h-11 w-full rounded-lg border border-outline bg-white px-3 py-2 text-base";
 const botao = "min-h-11 rounded-lg bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50";
 const botaoPerigo = "min-h-11 rounded-lg bg-error px-4 py-2 font-semibold text-white disabled:opacity-50";
+const botaoExcluir = "inline-flex min-h-11 items-center gap-2 rounded-lg border border-error/40 bg-error-container/50 px-4 font-semibold text-error hover:bg-error-container disabled:opacity-50";
 
 export function Uploads({ api }: { api: UploadsApi }) {
   const [tipo, setTipo] = useState<TipoDado>("hospedagem");
@@ -165,21 +167,28 @@ export function Uploads({ api }: { api: UploadsApi }) {
                 </> : <p className="mt-2">Os motivos da validação deste envio não estão disponíveis. Consulte o suporte antes de publicar este arquivo.</p>}
               </section>
             </> : null}
-            {u.execucao_ativa && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p> : u.status === "em_revisao" ? confirmar === u.id ? (
+            {u.execucao_ativa && u.status === "em_revisao" ? <p className="mt-2 text-sm">Publicação solicitada; aguarde o resultado do pipeline.</p>
+            : (u.status === "em_revisao" || u.status === "rascunho") && !u.execucao_ativa ? confirmar === u.id ? (
               <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar publicação de ${u.nome_arquivo}`}>
                 <p>Solicitar a publicação de {u.nome_arquivo}? {rejeicoes === null ? "Os motivos das linhas rejeitadas não estão disponíveis. Confirma a publicação sem esses detalhes?" : "Confira as linhas rejeitadas antes de continuar."}</p>
                 <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado || !validacaoVisivel(u)} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>
                   <button className="min-h-11 px-4 font-semibold text-primary" disabled={ocupado} onClick={() => setConfirmar(null)}>Cancelar</button></div>
               </div>
-            ) : <><button className={`${botao} mt-3`} disabled={ocupado || !validacaoVisivel(u)} onClick={() => { setConfirmar(u.id); setConfirmarExclusao(null); }}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button>
-              {!validacaoVisivel(u) ? <p className="mt-2 text-sm">Consulte a validação deste arquivo antes de publicar.</p> : null}</> : null}
-            {(u.status === "em_revisao" || u.status === "rascunho") && !u.execucao_ativa ? confirmarExclusao === u.id ? (
+            ) : confirmarExclusao === u.id ? (
               <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar exclusão de ${u.nome_arquivo}`}>
                 <p>Descartar o envio de {u.nome_arquivo}? A planilha sai da fila do pipeline e o registro é apagado. Esta ação não pode ser desfeita.</p>
                 <div className="flex flex-wrap gap-2"><button className={botaoPerigo} disabled={ocupado} onClick={() => void excluir(u.id)}>{excluindo === u.id ? "Excluindo…" : "Confirmar exclusão"}</button>
                   <button className="min-h-11 px-4 font-semibold text-primary" disabled={ocupado} onClick={() => setConfirmarExclusao(null)}>Cancelar</button></div>
               </div>
-            ) : <button type="button" className="mt-3 min-h-11 font-semibold text-error underline" disabled={ocupado} onClick={() => { setConfirmarExclusao(u.id); setConfirmar(null); }}>Excluir envio<span className="sr-only"> de {u.nome_arquivo}</span></button> : null}
+            ) : <>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {u.status === "em_revisao" ? <button className={botao} disabled={ocupado || !validacaoVisivel(u)} onClick={() => { setConfirmar(u.id); setConfirmarExclusao(null); }}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button> : null}
+                <button type="button" className={botaoExcluir} disabled={ocupado} onClick={() => { setConfirmarExclusao(u.id); setConfirmar(null); }}>
+                  <Trash2 aria-hidden className="size-4" /> Excluir envio<span className="sr-only"> de {u.nome_arquivo}</span>
+                </button>
+              </div>
+              {u.status === "em_revisao" && !validacaoVisivel(u) ? <p className="mt-2 text-sm">Consulte a validação deste arquivo antes de publicar.</p> : null}
+            </> : null}
           </li>;
           })}</ul>
         )}
