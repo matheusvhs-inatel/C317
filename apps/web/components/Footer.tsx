@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, LockKeyhole } from "lucide-react";
 
 const INSTITUTIONAL_BRANDS = [
   { src: "/brand/prefeitura.png", alt: "Prefeitura de Santa Rita do Sapucaí", width: 700, height: 196, sizes: "(max-width: 767px) 100px, 200px", className: "brand-logo logo-prefeitura" },
@@ -21,7 +21,7 @@ export function Footer() {
     <div className="site-footer-body"><div className="portal-container">
       <div className="footer-main">
         <div className="footer-identity"><div><p>Observatório do Turismo</p><span>Santa Rita do Sapucaí · Minas Gerais</span></div></div>
-        <nav aria-label="Rodapé"><Link href="/metodologia">Metodologia e fontes</Link><Link href="/sobre">Sobre o Observatório</Link><a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener noreferrer">Licença CC BY 4.0 <ArrowUpRight size={14} aria-hidden /></a></nav>
+        <nav aria-label="Rodapé"><Link href="/metodologia">Metodologia e fontes</Link><Link href="/sobre">Sobre o Observatório</Link><a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener noreferrer">Licença CC BY 4.0 <ArrowUpRight size={14} aria-hidden /></a><Link href="/admin"><LockKeyhole size={14} aria-hidden />Admin</Link></nav>
       </div>
       <div className="footer-bottom"><p>Projeto C317 do Inatel, em parceria com a SMCELT da Prefeitura.</p><span>Dados abertos. Conhecimento compartilhado.</span></div>
     </div></div>
