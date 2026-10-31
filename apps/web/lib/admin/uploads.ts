@@ -13,11 +13,12 @@ export type UploadsApi = {
   enviar: (tipo: TipoDado, arquivo: File) => Promise<UploadRecebido>;
   publicar: (id: number) => Promise<Publicacao>;
   validacao: (id: number) => Promise<ValidacaoUpload>;
+  excluir: (id: number) => Promise<void>;
 };
 
 /** Usa a sessão do painel, inclusive a limpeza centralizada em 401. */
 export function criarUploadsApi(buscarAdmin: BuscarAdmin): UploadsApi {
-  async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  async function request<T>(path: string, init?: RequestInit, erros?: Record<number, string>): Promise<T> {
     try { return await buscarAdmin<T>(path, init); }
     catch (erro) {
       if (erro instanceof DOMException && erro.name === "AbortError") throw erro;
@@ -28,6 +29,7 @@ export function criarUploadsApi(buscarAdmin: BuscarAdmin): UploadsApi {
           409: "Este arquivo já foi enviado ou a publicação já está em andamento. Atualize a lista.",
           413: "O arquivo excede o tamanho permitido pelo servidor.",
           422: "A planilha não corresponde ao formato esperado. Confira o tipo e o modelo.",
+          ...erros,
         };
         throw new ApiError(erro.status, mensagens[erro.status] ?? "O serviço está indisponível. Tente novamente.");
       }
@@ -44,5 +46,10 @@ export function criarUploadsApi(buscarAdmin: BuscarAdmin): UploadsApi {
     },
     publicar: (id) => request<Publicacao>(`/admin/uploads/${id}/publicar`, { method: "POST" }),
     validacao: (id) => request<ValidacaoUpload>(`/admin/uploads/${id}/validacao`),
+    excluir: (id) => request<void>(`/admin/uploads/${id}`, { method: "DELETE" }, {
+      404: "Este envio já foi removido. Atualize a lista.",
+      409: "O upload já foi publicado ou está com o pipeline em andamento. Atualize a lista.",
+      502: "Não foi possível remover a planilha do armazenamento. Tente novamente.",
+    }),
   };
 }

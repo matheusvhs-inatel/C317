@@ -9,6 +9,7 @@ const TIPOS: Record<TipoDado, string> = { hospedagem: "Hospedagem", emprego: "Em
 const STATUS = { rascunho: "Rascunho", em_revisao: "Em revisão", publicado: "Publicado", rejeitado: "Rejeitado" };
 const campo = "min-h-11 w-full rounded-lg border border-outline bg-white px-3 py-2 text-base";
 const botao = "min-h-11 rounded-lg bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50";
+const botaoPerigo = "min-h-11 rounded-lg bg-error px-4 py-2 font-semibold text-white disabled:opacity-50";
 
 export function Uploads({ api }: { api: UploadsApi }) {
   const [tipo, setTipo] = useState<TipoDado>("hospedagem");
@@ -16,7 +17,9 @@ export function Uploads({ api }: { api: UploadsApi }) {
   const [carregando, setCarregando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [publicando, setPublicando] = useState<number | null>(null);
+  const [excluindo, setExcluindo] = useState<number | null>(null);
   const [confirmar, setConfirmar] = useState<number | null>(null);
+  const [confirmarExclusao, setConfirmarExclusao] = useState<number | null>(null);
   const [validacoes, setValidacoes] = useState<Record<number, ValidacaoUpload>>({});
   const [detalhando, setDetalhando] = useState<number | null>(null);
   const [consultando, setConsultando] = useState<number | null>(null);
@@ -24,7 +27,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const arquivoRef = useRef<HTMLInputElement>(null);
-  const ocupado = enviando || publicando !== null;
+  const ocupado = enviando || publicando !== null || excluindo !== null;
 
   const carregar = useCallback(async (signal?: AbortSignal) => {
     setCarregando(true);
@@ -40,7 +43,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
     const arquivo = arquivoRef.current?.files?.[0];
     if (!arquivo) { setErro("Escolha uma planilha CSV ou XLSX."); return; }
     if (!/\.(csv|xlsx)$/i.test(arquivo.name)) { setErro("Use um arquivo CSV ou XLSX."); return; }
-    setEnviando(true); setErro(""); setAviso(""); setConfirmar(null); setCienteSemDetalhes(null);
+    setEnviando(true); setErro(""); setAviso(""); setConfirmar(null); setConfirmarExclusao(null); setCienteSemDetalhes(null);
     try {
       const recebido = await api.enviar(tipo, arquivo);
       setLista((uploads) => [recebido, ...uploads.filter((u) => u.id !== recebido.id)].slice(0, 200));
@@ -54,7 +57,7 @@ export function Uploads({ api }: { api: UploadsApi }) {
   }
 
   async function revisar(id: number) {
-    setConfirmar(null); setErro(""); setCienteSemDetalhes(null);
+    setConfirmar(null); setConfirmarExclusao(null); setErro(""); setCienteSemDetalhes(null);
     if (detalhando === id) { setDetalhando(null); return; }
     setDetalhando(id);
     if (validacoes[id]) return;
@@ -88,6 +91,26 @@ export function Uploads({ api }: { api: UploadsApi }) {
       if (e instanceof ApiError && e.status === 409) { setConfirmar(null); await carregar(); }
     }
     finally { setPublicando(null); }
+  }
+
+  async function excluir(id: number) {
+    const upload = lista.find((u) => u.id === id);
+    if (ocupado || !upload || upload.execucao_ativa || (upload.status !== "em_revisao" && upload.status !== "rascunho")) return;
+    setExcluindo(id); setErro(""); setAviso("");
+    try {
+      await api.excluir(id);
+      setLista((uploads) => uploads.filter((u) => u.id !== id));
+      setValidacoes((dados) => { const restantes = { ...dados }; delete restantes[id]; return restantes; });
+      setConfirmarExclusao(null);
+      if (detalhando === id) setDetalhando(null);
+      if (cienteSemDetalhes === id) setCienteSemDetalhes(null);
+      setAviso(`Envio de ${upload.nome_arquivo} descartado. A planilha saiu da fila do pipeline.`);
+      await carregar();
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível excluir o envio. Tente novamente.");
+      if (e instanceof ApiError && (e.status === 404 || e.status === 409)) { setConfirmarExclusao(null); await carregar(); }
+    }
+    finally { setExcluindo(null); }
   }
 
   return (
@@ -148,8 +171,15 @@ export function Uploads({ api }: { api: UploadsApi }) {
                 <div className="flex flex-wrap gap-2"><button className={botao} disabled={ocupado || !validacaoVisivel(u)} onClick={() => void publicar(u.id)}>{publicando === u.id ? "Solicitando…" : "Confirmar publicação"}</button>
                   <button className="min-h-11 px-4 font-semibold text-primary" disabled={ocupado} onClick={() => setConfirmar(null)}>Cancelar</button></div>
               </div>
-            ) : <><button className={`${botao} mt-3`} disabled={ocupado || !validacaoVisivel(u)} onClick={() => setConfirmar(u.id)}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button>
+            ) : <><button className={`${botao} mt-3`} disabled={ocupado || !validacaoVisivel(u)} onClick={() => { setConfirmar(u.id); setConfirmarExclusao(null); }}>Publicar<span className="sr-only"> {u.nome_arquivo}</span></button>
               {!validacaoVisivel(u) ? <p className="mt-2 text-sm">Consulte a validação deste arquivo antes de publicar.</p> : null}</> : null}
+            {(u.status === "em_revisao" || u.status === "rascunho") && !u.execucao_ativa ? confirmarExclusao === u.id ? (
+              <div className="mt-3 space-y-2" role="group" aria-label={`Confirmar exclusão de ${u.nome_arquivo}`}>
+                <p>Descartar o envio de {u.nome_arquivo}? A planilha sai da fila do pipeline e o registro é apagado. Esta ação não pode ser desfeita.</p>
+                <div className="flex flex-wrap gap-2"><button className={botaoPerigo} disabled={ocupado} onClick={() => void excluir(u.id)}>{excluindo === u.id ? "Excluindo…" : "Confirmar exclusão"}</button>
+                  <button className="min-h-11 px-4 font-semibold text-primary" disabled={ocupado} onClick={() => setConfirmarExclusao(null)}>Cancelar</button></div>
+              </div>
+            ) : <button type="button" className="mt-3 min-h-11 font-semibold text-error underline" disabled={ocupado} onClick={() => { setConfirmarExclusao(u.id); setConfirmar(null); }}>Excluir envio<span className="sr-only"> de {u.nome_arquivo}</span></button> : null}
           </li>;
           })}</ul>
         )}

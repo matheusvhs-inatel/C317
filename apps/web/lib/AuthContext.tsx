@@ -115,6 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new SessaoInvalida();
       }
       if (!resposta.ok) throw new ApiError(resposta.status, `Falha ao consultar ${caminho} (${resposta.status})`);
+      if (resposta.status === 204) return undefined as T;
       return (await resposta.json()) as T;
     },
     [sair],

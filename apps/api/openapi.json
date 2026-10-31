@@ -981,6 +981,109 @@
         }
       }
     },
+    "/api/v1/admin/uploads/{upload_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Excluir",
+        "description": "Descarta um envio pendente: apaga o registro e a planilha da landing.",
+        "operationId": "excluir_api_v1_admin_uploads__upload_id__delete",
+        "security": [
+          {
+            "SessaoAdmin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "upload_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 9223372036854775807,
+              "exclusiveMinimum": 0,
+              "title": "Upload Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Sessão inválida ou expirada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permissão insuficiente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Upload não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Upload já processado ou com execução em andamento",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Falha no Storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Serviço indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroAutenticacao"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/execucoes": {
       "get": {
         "tags": [

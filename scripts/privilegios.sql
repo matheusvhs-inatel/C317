@@ -51,7 +51,7 @@ GRANT SELECT ON app.usuario TO api_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON app.upload          TO api_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON app.relatorio       TO api_app;
 GRANT SELECT, INSERT              ON app.auditoria          TO api_app;
-GRANT SELECT, INSERT, UPDATE      ON app.execucao_pipeline  TO api_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON app.execucao_pipeline TO api_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON app.login_limits    TO api_app;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA app     TO api_app;

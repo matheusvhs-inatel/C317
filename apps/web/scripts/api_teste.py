@@ -79,6 +79,8 @@ storage.gravar_pdf = lambda caminho, conteudo: gravados.append(caminho)  # noqa:
 storage.remover_pdf = lambda caminho: gravados.remove(caminho)  # noqa: E731
 
 storage.gravar_csv = lambda caminho, conteudo: gravados.append(caminho)
+# remover_objeto é um alias fixado na importação; trocar remover_pdf não o alcança.
+storage.remover_objeto = lambda caminho: gravados.remove(caminho)
 # Exercita o fallback real da API, sem disparar GitHub Actions.
 def indisponivel(upload_id):
     raise github_actions.DispatchError("Disparo indisponível no sandbox")
