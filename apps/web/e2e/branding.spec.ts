@@ -13,6 +13,14 @@ const VIEWPORTS = [
   { nome: "desktop", width: 1440, height: 1000 },
   { nome: "mobile", width: 320, height: 800 },
 ];
+const BRAND_ASSETS = [
+  "/brand/observatorio.png",
+  "/brand/prefeitura.png",
+  "/brand/smcelt.png",
+  "/brand/comtur.png",
+  "/brand/circuito-mantiqueira.png",
+  "/brand/minas-gerais.png",
+];
 
 async function imagens_integras(imagens: Locator[]) {
   for (const imagem of imagens) {
@@ -113,3 +121,41 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+test.describe("identidade visual — PWA offline", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("mantém as marcas disponíveis no fallback offline", async ({ page, context }) => {
+    await page.goto("/sobre");
+    const sources = await page.locator(".site-header img, .brand-strip img").evaluateAll(
+      (images: HTMLImageElement[]) => images.map((image) => new URL(image.src).pathname),
+    );
+    expect(sources, "as marcas usam URLs locais que o service worker consegue armazenar").toEqual(BRAND_ASSETS);
+
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    const precached = await page.evaluate(async (assets) => {
+      const cacheName = (await caches.keys()).find((key) => key.startsWith("obs-turismo-"));
+      const requests = cacheName ? await (await caches.open(cacheName)).keys() : [];
+      const cachedPaths = requests.map((request) => new URL(request.url).pathname);
+      return assets.filter((asset) => !cachedPaths.includes(asset));
+    }, BRAND_ASSETS);
+    expect(precached, "todas as marcas entram no pré-cache").toEqual([]);
+
+    await context.setOffline(true);
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Você está sem conexão" })).toBeVisible();
+    const offlineLoads = await page.evaluate(async (assets) => Promise.all(
+      assets.map(async (asset) => {
+        const response = await fetch(asset, { cache: "reload" });
+        return response.ok && (response.headers.get("content-type") ?? "").startsWith("image/");
+      }),
+    ), BRAND_ASSETS);
+    expect(offlineLoads, "todas as marcas respondem pelo cache sem conexão").toEqual(BRAND_ASSETS.map(() => true));
+
+    const logo = page.locator(".site-logo");
+    await expect(logo).toBeVisible();
+    await expect(logo).toHaveJSProperty("complete", true);
+    expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  });
+});

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 
-const MARCAS_INSTITUCIONAIS = [
+const INSTITUTIONAL_BRANDS = [
   { src: "/brand/prefeitura.png", alt: "Prefeitura de Santa Rita do Sapucaí", width: 700, height: 196, sizes: "(max-width: 767px) 100px, 200px", className: "brand-logo logo-prefeitura" },
   { src: "/brand/smcelt.png", alt: "Secretaria Municipal de Cultura, Esporte, Lazer e Turismo", width: 246, height: 360, sizes: "(max-width: 767px) 42px, 71px", className: "brand-logo logo-smcelt" },
   { src: "/brand/comtur.png", alt: "Conselho Municipal de Turismo de Santa Rita do Sapucaí", width: 600, height: 224, sizes: "(max-width: 767px) 92px, 180px", className: "brand-logo logo-comtur" },
@@ -14,8 +14,8 @@ export function Footer() {
   return <footer className="site-footer">
     <section className="brand-strip" aria-labelledby="brand-strip-titulo"><div className="portal-container">
       <h2 id="brand-strip-titulo" className="brand-strip-titulo">APOIO:</h2>
-      <ul className="brand-strip-list">{MARCAS_INSTITUCIONAIS.map((marca) => (
-        <li key={marca.src}><Image src={marca.src} alt={marca.alt} width={marca.width} height={marca.height} sizes={marca.sizes} className={marca.className} /></li>
+      <ul className="brand-strip-list">{INSTITUTIONAL_BRANDS.map((brand) => (
+        <li key={brand.src}><Image src={brand.src} alt={brand.alt} width={brand.width} height={brand.height} sizes={brand.sizes} className={brand.className} unoptimized /></li>
       ))}</ul>
     </div></section>
     <div className="site-footer-body"><div className="portal-container">
