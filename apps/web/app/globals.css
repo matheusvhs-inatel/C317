@@ -45,10 +45,6 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
 .portal-container { width: calc(100% - 64px); max-width: 1200px; margin-inline: auto; }
 .portal-main { min-height: 60dvh; padding-block: 32px 0; }
 .site-header { background: #fff; }
-.institutional-bar { background: var(--brand-gradient-readable); color: #fff; padding-top: env(safe-area-inset-top, 0px); }
-.institutional-bar-inner { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 34px; font-size: 0.75rem; }
-.institutional-bar-inner a { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; }
-.institutional-state { color: #d1dde6; }
 .identity-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 18px; }
 .site-identity { display: inline-flex; align-items: center; gap: 14px; min-width: 0; }
 .site-logo { display: block; width: 210px; height: auto; max-width: 100%; }
@@ -145,16 +141,13 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
   .navigation-link:hover { color: #0a4aad; border-bottom-color: #c7bfe4; }
   .navigation-link.active:hover { border-bottom-color: #0a4aad; }
   .indicator-footer > a:hover, .export-button:hover, .report-download:hover { background: #f0edfc; }
-  .footer-main nav a:hover, .institutional-bar-inner a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .footer-main nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .about-links a:hover { color: #1e1d32; }
 }
 @media (max-width: 1000px) { .identity-purpose { display: none; } .about-layout { grid-template-columns: minmax(0, 1fr) 250px; gap: 32px; } .brand-strip-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
   .portal-container { width: calc(100% - 32px); }
   .portal-main { padding-top: 24px; }
-  .institutional-bar-inner { min-height: 32px; font-size: 0.75rem; }
-  .institutional-bar-inner a { min-height: 32px; font-size: 0.75rem; }
-  .institutional-state { display: none; }
   .identity-row { padding-block: 16px; }
   .site-logo { width: 180px; }
   .desktop-navigation { display: none; }
@@ -203,7 +196,7 @@ button, a, summary { -webkit-tap-highlight-color: #dce9f2; }
 @media (max-width: 359px) { .indicator-grid { grid-template-columns: 1fr; } .indicator-label h3 { min-height: 0; } .indicator-value { min-height: 0; } }
 @media (pointer: coarse) { .field-control, select, input, textarea { font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .animate-pulse { animation: none; } .transition-colors { transition: none; } }
-@media print { .institutional-bar, .navigation-row, .mobile-navigation, .export-actions, .site-footer { display: none; } html { background: #fff; } .portal-container { width: 100%; } .institutional-panel, .indicator-grid { break-inside: avoid; } }
+@media print { .navigation-row, .mobile-navigation, .export-actions, .site-footer { display: none; } html { background: #fff; } .portal-container { width: 100%; } .institutional-panel, .indicator-grid { break-inside: avoid; } }
 
 .chart-caption { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 0.75rem; color: #5c5b78; margin-bottom: 16px; }
 .chart-caption > span:first-child { display: inline-flex; align-items: center; gap: 8px; color: #393453; font-weight: 550; }
