@@ -68,7 +68,7 @@ jobs:
           cache: pip
           cache-dependency-path: apps/api/requirements.txt
       - name: Instalar dependências de teste
-        run: python -m pip install -r apps/api/requirements-dev.txt
+        run: python -m pip install -r apps/api/requirements-dev.txt -r data/requirements.txt
       - name: Testar API e publicação com PostgreSQL e medir cobertura
         working-directory: apps/api
         env:
@@ -77,6 +77,25 @@ jobs:
           python -m pytest -q tests --cov --cov-config=.coveragerc \
             --cov-report=term-missing:skip-covered --cov-report=xml:coverage.xml \
             --cov-report=html:htmlcov --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+      - name: Testar processamento inválido e rollback do publisher
+        env:
+          TEST_DATABASE_URL: postgresql://teste:teste-local-descartavel@127.0.0.1:15435/c317_relatorios_test?sslmode=require
+        run: |
+          mkdir -p data/target
+          python -m pytest -q data/publish/tests/test_pipeline_postgres.py \
+            --basetemp=data/target/pytest \
+            --junitxml=data/target/testes-pipeline.xml
+      - name: Guardar resultados dos testes do pipeline
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-pipeline
+          path: |
+            data/target/testes-pipeline.xml
+            data/target/pytest/**/target/run_results.json
+            data/target/pytest/**/logs/dbt.log
+          retention-days: 14
+          if-no-files-found: error
       - name: Guardar relatórios de cobertura
         if: always()
         uses: actions/upload-artifact@v4
@@ -128,10 +147,26 @@ jobs:
       - name: Instalar dependências do dbt
         run: python -m pip install -r data/requirements.txt pytest==9.1.1
       - name: Testar scripts do pipeline
-        run: python -m pytest -q data/publish/tests
+        run: |
+          mkdir -p data/target
+          python -m pytest -q data/publish/tests \
+            --basetemp=data/target/pytest-dbt \
+            --junitxml=data/target/testes-dbt.xml
       - name: Construir modelos e executar testes com dados fictícios
         working-directory: data
         env:
           DBT_PROFILES_DIR: .
         run: |
           dbt build --vars '{"landing_path": "fixtures/landing"}'
+      - name: Guardar resultados dos testes de qualidade
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testes-dbt
+          path: |
+            data/target/testes-dbt.xml
+            data/target/run_results.json
+            data/target/pytest-dbt/**/target/run_results.json
+            data/target/pytest-dbt/**/logs/dbt.log
+          retention-days: 14
+          if-no-files-found: error
