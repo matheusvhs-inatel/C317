@@ -57,7 +57,7 @@ describe("gerarCsv", () => {
 
   it("sem pontos gera só o cabeçalho", () => {
     expect(gerarCsv(dadosBase({ pontos: [] }))).toBe(
-      "indicador;periodo;setor;valor;unidade;fonte;atualizado_em;licenca\r\n",
+      "﻿indicador;periodo;setor;valor;unidade;fonte;atualizado_em;licenca\r\n",
     );
   });
 });

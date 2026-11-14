@@ -5,4 +5,4 @@ import { afterEach } from "vitest";
 // Sem `globals: true` o Testing Library não limpa o DOM sozinho entre os testes.
 afterEach(() => {
   cleanup();
-});lib/*.test.ts
+});
