@@ -132,6 +132,8 @@ jobs:
           }
       - name: Checar tipos do front contra o contrato
         run: npm run typecheck
+      - name: Testes unitários do front
+        run: npm test
 
   dbt:
     name: dbt build
