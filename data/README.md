@@ -132,6 +132,10 @@ landing normal — e a fonte no seed é atualizada.
 
 ## Fixtures
 
+A validação de qualidade do gold e os cenários de rollback do publisher estão
+documentados em [`docs/testes-pipeline.md`](../docs/testes-pipeline.md), com execução
+local em PostgreSQL descartável e evidências do CI (#41).
+
 `fixtures/landing/` tem poucas linhas **fictícias** (CNPJs `000…`, estabelecimentos "Exemplo") para o
 CI e para testar localmente, nos quatro tipos. Algumas linhas são inválidas de propósito — o
 build com fixtures termina com `WARN` na quarentena (6 linhas, uma delas um número grande demais para INTEGER), e isso é o esperado.

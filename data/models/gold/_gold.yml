@@ -9,6 +9,12 @@ models:
     columns:
       - name: periodo
         data_tests: [unique, not_null]
+      - name: mes
+        data_tests:
+          - intervalo:
+              arguments:
+                minimo: 1
+                maximo: 12
 
   - name: dim_setor
     columns:
@@ -29,10 +35,37 @@ models:
     columns:
       - name: cnpj
         data_tests:
+          - not_null
           - relationships:
               arguments:
                 to: ref('dim_estabelecimento')
                 field: cnpj
+      - name: periodo
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_periodo')
+                field: periodo
+      - name: leitos
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+      - name: ocupacao_pct
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+                maximo: 100
+      - name: leitos_ocupados
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
 
   - name: fct_emprego_setor
     data_tests:
@@ -40,12 +73,26 @@ models:
           arguments:
             colunas: [periodo, setor]
     columns:
+      - name: periodo
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_periodo')
+                field: periodo
       - name: setor
         data_tests:
+          - not_null
           - relationships:
               arguments:
                 to: ref('dim_setor')
                 field: setor
+      - name: vinculos
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
 
   - name: fct_empresas_setor
     data_tests:
@@ -53,17 +100,43 @@ models:
           arguments:
             colunas: [periodo, setor]
     columns:
+      - name: periodo
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_periodo')
+                field: periodo
       - name: setor
         data_tests:
+          - not_null
           - relationships:
               arguments:
                 to: ref('dim_setor')
                 field: setor
+      - name: empresas
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
 
   - name: fct_fluxo_visitantes
     columns:
       - name: periodo
-        data_tests: [unique, not_null]
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_periodo')
+                field: periodo
+      - name: visitantes
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
 
   # ------------------------------------------------------------------ publicação → serving.*
   - name: pub_indicador
@@ -78,7 +151,11 @@ models:
       - name: fonte
         data_tests: [not_null]
       - name: periodicidade
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [mensal, anual]
 
   - name: pub_serie
     description: → serving.serie (formato longo)
@@ -95,7 +172,12 @@ models:
                 to: ref('pub_indicador')
                 field: indicador_id
       - name: periodo
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_periodo')
+                field: periodo
       - name: setor
         data_tests:
           - not_null
@@ -104,7 +186,17 @@ models:
                 to: ref('dim_setor')
                 field: setor
       - name: valor
-        data_tests: [not_null]
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+          - intervalo:
+              arguments:
+                minimo: 0
+                maximo: 100
+              config:
+                where: "indicador_id = 'ocupacao_media'"
       - name: fonte
         data_tests: [not_null]
       - name: atualizado_em
@@ -121,6 +213,19 @@ models:
               arguments:
                 to: ref('pub_indicador')
                 field: indicador_id
+      - name: valor_atual
+        data_tests:
+          - not_null
+          - intervalo:
+              arguments:
+                minimo: 0
+      - name: periodo_ref
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_periodo')
+                field: periodo
 
   - name: pub_versao
     description: Base do carimbo; o publisher combina o checksum com app.relatorio e gera a versão pública final
