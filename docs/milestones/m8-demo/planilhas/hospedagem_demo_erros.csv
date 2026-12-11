@@ -1,0 +1,7 @@
+periodo;cnpj;estabelecimento;leitos;ocupacao_pct
+2026-11;51.987.654/0001-31;Hotel Estancia do Lago;28;63,5
+2026-13;32.123.456/0001-87;Hotel Fazenda Vale Verde;52;71
+2026-11;123;Pousada CNPJ Incompleto;30;50
+2026-11;64.159.267/0001-08;Pousada Sem Leitos Informados;;40
+2026-11;59.482.731/0001-64;Hotel Ocupacao Acima do Teto;25;120
+2026-11;47.381.526/0001-92;Pousada Ocupacao em Texto;20;abc
